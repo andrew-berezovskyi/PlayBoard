@@ -53,6 +53,13 @@ export default function App() {
   const location = useLocation();
   const [menu, setMenu] = useState(false),
     [online, setOnline] = useState(navigator.onLine);
+  const [compact, setCompact] = useState(() => {
+    try {
+      return localStorage.getItem('playboard-compact-sidebar') === '1';
+    } catch {
+      return false;
+    }
+  });
   const [theme, setTheme] = useState(() => {
     try {
       return localStorage.getItem('plyvra-theme') ?? 'dark';
@@ -113,7 +120,7 @@ export default function App() {
       if (e.key === 'Tab') {
         const items = Array.from(
           document.querySelectorAll<HTMLElement>('.sidebar a,.sidebar button'),
-        );
+        ).filter((item) => item.getClientRects().length > 0);
         const first = items[0],
           last = items.at(-1);
         if (e.shiftKey && document.activeElement === first) {
@@ -134,7 +141,7 @@ export default function App() {
       <a className="skip-link" href="#main">
         {t('nav.skip')}
       </a>
-      <div className="app-shell">
+      <div className={`app-shell ${compact ? 'is-compact' : ''}`}>
         <aside className={`sidebar ${menu ? 'is-open' : ''}`} id="site-navigation">
           <button
             className="icon-button sidebar-close"
@@ -146,36 +153,118 @@ export default function App() {
           >
             <Icon name="close" />
           </button>
-          <Link to="/" onClick={() => setMenu(false)} aria-label="Playboard">
+          <Link
+            className="sidebar-brand"
+            to="/"
+            onClick={() => setMenu(false)}
+            aria-label="Playboard"
+            title={t('nav.home')}
+          >
             <Logo />
           </Link>
 
           <nav aria-label={t('nav.menu')}>
-            <NavLink to="/" end onClick={() => setMenu(false)}>
-              <Icon name="home" />
-              {t('nav.home')}
+            <NavLink
+              className="nav-play"
+              to="/games"
+              onClick={() => setMenu(false)}
+              title={t('nav.games')}
+              aria-label={t('nav.games')}
+            >
+              <Icon name="play" />
+              <span className="sidebar-label">{t('nav.games')}</span>
             </NavLink>
-            <NavLink to="/games" onClick={() => setMenu(false)}>
-              <Icon name="games" />
-              {t('nav.games')}
-            </NavLink>
-            <NavLink to="/account" onClick={() => setMenu(false)}>
-              <Icon name="user" />
-              {t('nav.account')}
-            </NavLink>
-            <NavLink to="/learn" onClick={() => setMenu(false)}>
+            <NavLink
+              to="/learn"
+              onClick={() => setMenu(false)}
+              aria-label={t('product.learn')}
+              title={t('product.learn')}
+            >
               <Icon name="learn" />
-              {t('product.learn')}
+              <span className="sidebar-label">{t('product.learn')}</span>
             </NavLink>
-            <NavLink to="/leaderboards" onClick={() => setMenu(false)}>
+            <NavLink
+              to="/leaderboards"
+              onClick={() => setMenu(false)}
+              aria-label={t('product.leaderboards')}
+              title={t('product.leaderboards')}
+            >
               <Icon name="trophy" />
-              {t('product.leaderboards')}
+              <span className="sidebar-label">{t('product.leaderboards')}</span>
             </NavLink>
-            <NavLink to="/friends" onClick={() => setMenu(false)}>
+            <NavLink
+              to="/friends"
+              onClick={() => setMenu(false)}
+              aria-label={t('product.friends')}
+              title={t('product.friends')}
+            >
               <Icon name="friends" />
-              {t('product.friends')}
+              <span className="sidebar-label">{t('product.friends')}</span>
             </NavLink>
           </nav>
+          <div className="sidebar-footer">
+            <NavLink
+              className="sidebar-account"
+              to="/account"
+              aria-label={t('nav.account')}
+              title={t('nav.account')}
+              onClick={() => setMenu(false)}
+            >
+              <span className="sidebar-avatar" aria-hidden="true">
+                {user ? user.username.slice(0, 1).toUpperCase() : <Icon name="user" />}
+              </span>
+              <span className="sidebar-label">
+                <strong>{user?.username ?? t('polish.guest')}</strong>
+                <small>{t('nav.account')}</small>
+              </span>
+            </NavLink>
+            <div className="sidebar-utilities">
+              <Link
+                className="icon-button"
+                to="/friends"
+                aria-label={t('product.friends')}
+                title={t('product.friends')}
+                onClick={() => setMenu(false)}
+              >
+                <Icon name="friends" />
+              </Link>
+              <Link
+                className="icon-button"
+                to="/account?tab=saved"
+                aria-label={t('refine.saved')}
+                title={t('refine.saved')}
+                onClick={() => setMenu(false)}
+              >
+                <Icon name="bookmark" />
+              </Link>
+              <Link
+                className="icon-button"
+                to="/settings"
+                aria-label={t('product.settings')}
+                title={t('product.settings')}
+                onClick={() => setMenu(false)}
+              >
+                <Icon name="settings" />
+              </Link>
+            </div>
+            <button
+              className="sidebar-toggle"
+              aria-label={t(compact ? 'refine.expand' : 'refine.collapse')}
+              title={t(compact ? 'refine.expand' : 'refine.collapse')}
+              onClick={() => {
+                const next = !compact;
+                setCompact(next);
+                try {
+                  localStorage.setItem('playboard-compact-sidebar', next ? '1' : '0');
+                } catch {
+                  /* optional preference */
+                }
+              }}
+            >
+              <Icon name={compact ? 'expand' : 'collapse'} />
+              <span className="sidebar-label">{t('refine.collapse')}</span>
+            </button>
+          </div>
         </aside>
         {menu && (
           <button
@@ -302,8 +391,14 @@ export default function App() {
                     <Route key={route} path={`/${route}`} element={<Auth key={route} />} />
                   ),
                 )}
-                <Route path="/account" element={<Account />} />
-                <Route path="/profile/:username" element={<Account />} />
+                <Route
+                  path="/account"
+                  element={<Account key={`${location.pathname}:${user?.id ?? 'guest'}`} />}
+                />
+                <Route
+                  path="/profile/:username"
+                  element={<Account key={`${location.pathname}:${user?.id ?? 'guest'}`} />}
+                />
                 <Route path="/settings" element={<Settings />} />
                 <Route path="/friends" element={<Friends />} />
                 <Route path="/leaderboards" element={<Leaderboards />} />

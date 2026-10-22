@@ -3,7 +3,7 @@ import { initReactI18next } from 'react-i18next';
 const en = {
   nav: {
     home: 'Home',
-    games: 'Game library',
+    games: 'Play',
     account: 'Your account',
     login: 'Sign in',
     register: 'Join the arena',
@@ -164,7 +164,7 @@ const en = {
 const uk = {
   nav: {
     home: 'Головна',
-    games: 'Каталог ігор',
+    games: 'Грати',
     account: 'Твій акаунт',
     login: 'Увійти',
     register: 'Доєднатися',

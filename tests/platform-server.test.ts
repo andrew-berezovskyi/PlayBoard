@@ -135,6 +135,7 @@ for (const game of ['chess', 'checkers', 'wayline']) {
           'created_at',
           'updated_at',
           'result',
+          'saved',
           'time_control',
           'difficulty',
           'ranked',

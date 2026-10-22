@@ -35,7 +35,9 @@ Chess REST/Socket.IO contracts are documented in CHESS_IMPLEMENTATION.md. Socket
 - POST /api/platform/settings: displayName, bio, avatar, publicProfile, showOnline, invitations, timezone, preferences (sound, animations, board, pieces).
 - POST /api/platform/password {currentPassword,newPassword}: verifies under user lock, updates hash and revokes all sessions.
 - POST /api/platform/delete-account {password}: anonymizes match seats and cascades personal profile/progress/social data.
-- GET /api/platform/recent: participant's recent three-game matches, including guest rooms.
+- GET /api/platform/recent: participant's recent three-game matches, including guest rooms; each row includes own `saved` state.
+- GET /api/platform/saved: authenticated account’s own collection, `{matches,limit:10}`; guests receive 401.
+- POST /api/platform/saved/:id `{game:"chess"|"checkers"|"wayline",saved:boolean}`: participant-only bookmark/unbookmark, UUID validation and strict body. Saving requires a finished match; repeat requests are idempotent. The per-account limit is enforced transactionally. Errors: 401 UNAUTHORIZED, 404 NOT_FOUND, 409 MATCH_NOT_FINISHED or SAVED_LIMIT. Bookmarks never grant another account access to a replay.
 - GET /api/platform/leaderboards?pool=checkers: public actual ratings and monthly XP standings; valid pools also wayline, chess:bullet/blitz/rapid.
 - GET /api/platform/search?q=: public usernames, block-aware.
 - GET /api/platform/friends: incoming/outgoing requests, accepted friends, consented online status and own blocks.

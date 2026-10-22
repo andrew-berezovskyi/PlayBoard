@@ -38,7 +38,7 @@ Migrations 0002/0003 implement chess rooms, seats, event history, clocks, privat
 
 Snapshots use JSONB; account relations, seats, events and progress stay normalized. Match finalization and derived rewards use one transaction. Personal tables cascade on account deletion; seat names and identities become anonymous. Guest tokens are random 256-bit cookie credentials, represented as hashes in seat identities.
 
-Retention of abandoned rooms and completed histories still needs a production policy. Scripts and migrations are local; no production database exists.
+Production uses Neon PostgreSQL. The retention policy is documented in OPERATIONS.md: unsaved full finished matches expire after 90 days, abandoned waiting rooms after 30 days, and saved replays remain protected. Compact accounting data is retained.
 Local demo seed is explicit, development-only and loopback-only. Tests use plyvra_test and delete only the rows they created. E2E currently creates clearly named e2e_* accounts in the local development DB. No production seed account is automatic.
 
 ## Implemented chess beta
@@ -48,3 +48,6 @@ Migrations 0002_chess.sql and 0003_rematch_consent.sql add matches, participants
 Міграція 0006 зберігає rules_version для шахів і board matches. Сервер відмовляє в ходах/читанні стану невідомої версії, щоб не переінтерпретовувати історію новими правилами. При реєстрації учасники гостьових кімнат поточного cookie атомарно переходять у новий акаунт; XP/рейтинги заднім числом не створюються.
 
 Migration 0007_account_devices.sql stores user_id/device_hash/seen_at with an index for shared-browser checks. Raw tokens never enter the database; account deletion cascades links. See OPERATIONS.md for verified native backup/restore and retention tooling.
+
+
+Migration 0008_saved_matches.sql adds account-owned bookmarks with a composite primary key, a match lookup index and partial retention indexes. The server enforces the ten-game quota under an account row lock, verifies participation and locks the full finished match before saving. A match can belong to either engine table, so ownership and existence are checked transactionally rather than through a polymorphic foreign key. Account deletion cascades bookmarks.

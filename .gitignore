@@ -26,5 +26,5 @@ docs/notes/
 docs/design/
 docs/PROJECT_SPEC.md
 docs/screenshots/*
-!docs/screenshots/overview-desktop.png
-!docs/screenshots/library-mobile.png
+!docs/screenshots/play-desktop.png
+!docs/screenshots/profile-desktop.png

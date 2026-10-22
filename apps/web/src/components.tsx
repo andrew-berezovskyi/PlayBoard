@@ -28,6 +28,12 @@ import {
   Share2,
   CircleMinus,
   Equal,
+  Bookmark,
+  BookmarkCheck,
+  PanelLeftClose,
+  PanelLeftOpen,
+  Bot,
+  Zap,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
@@ -87,6 +93,12 @@ const icons = {
   share: Share2,
   loss: CircleMinus,
   draw: Equal,
+  bookmark: Bookmark,
+  saved: BookmarkCheck,
+  collapse: PanelLeftClose,
+  expand: PanelLeftOpen,
+  bot: Bot,
+  bolt: Zap,
 };
 export function Icon({ name }: { name: keyof typeof icons }) {
   const Glyph = icons[name];

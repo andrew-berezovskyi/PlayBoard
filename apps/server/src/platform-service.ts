@@ -4,12 +4,17 @@ import { chessError } from './chess-service';
 import { pool } from './database';
 import { z } from 'zod';
 import argon2 from 'argon2';
+import { recentMatches, registerSavedMatches } from './match-history';
+import { pruneMatchHistory } from './history-retention';
+import { config } from './config';
 type Dependencies = {
   actorFrom: (cookies: Record<string, string | undefined>) => Promise<Actor | null>;
   hashPassword: (password: string) => Promise<string>;
   clearSession: (reply: import('fastify').FastifyReply) => void;
 };
 export async function registerPlatform(app: FastifyInstance, deps: Dependencies) {
+  registerSavedMatches(app, deps.actorFrom);
+  let lastRetention = 0;
   const account = async (cookies: Record<string, string | undefined>) => {
     const actor = await deps.actorFrom(cookies);
     if (!actor?.userId) chessError('UNAUTHORIZED', 401);
@@ -18,23 +23,11 @@ export async function registerPlatform(app: FastifyInstance, deps: Dependencies)
   app.get('/api/platform/recent', async (req) => {
     const actor = await deps.actorFrom(req.cookies);
     if (!actor) return { matches: [] };
-    return {
-      matches: (
-        await pool.query(
-          `SELECT m.id,'chess' game,m.status,m.created_at,m.updated_at,m.result,m.time_control,m.difficulty,m.ranked,m.mode='bot' bot,p.side your_side,
-            (SELECT display_name FROM chess_participants WHERE match_id=m.id AND side<>p.side) opponent,
-            jsonb_array_length(m.state->'moves') move_count
-          FROM chess_matches m JOIN chess_participants p ON p.match_id=m.id WHERE p.identity=$1
-          UNION ALL
-          SELECT m.id,m.game,m.status,m.created_at,m.updated_at,m.result,m.time_control,m.difficulty,m.ranked,m.mode='bot' bot,p.side your_side,
-            (SELECT display_name FROM board_participants WHERE match_id=m.id AND side<>p.side) opponent,
-            jsonb_array_length(m.state->'history') move_count
-          FROM board_matches m JOIN board_participants p ON p.match_id=m.id WHERE p.identity=$1
-          ORDER BY updated_at DESC LIMIT 20`,
-          [actor.identity],
-        )
-      ).rows,
-    };
+    if (config.NODE_ENV !== 'test' && Date.now() - lastRetention > 3600000) {
+      lastRetention = Date.now();
+      void pruneMatchHistory(true).catch(() => app.log.error('History retention failed'));
+    }
+    return { matches: await recentMatches(actor) };
   });
   async function details(userId: string, own: boolean) {
     await pool.query('INSERT INTO user_profiles(user_id) VALUES($1) ON CONFLICT DO NOTHING', [
@@ -388,7 +381,9 @@ export async function registerPlatform(app: FastifyInstance, deps: Dependencies)
     return {
       matches: (
         await pool.query(
-          'SELECT match_id,game,score,created_at FROM match_results WHERE user_id=$1 AND opponent_id=$2 ORDER BY created_at DESC LIMIT 30',
+          `SELECT match_id,game,score,created_at FROM match_results r WHERE user_id=$1 AND opponent_id=$2
+           AND (EXISTS (SELECT 1 FROM chess_matches m WHERE m.id=r.match_id) OR EXISTS (SELECT 1 FROM board_matches m WHERE m.id=r.match_id))
+           ORDER BY created_at DESC LIMIT 30`,
           [u.userId, friend.id],
         )
       ).rows,

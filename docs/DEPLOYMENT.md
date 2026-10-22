@@ -31,3 +31,8 @@ Official references: [Render Free](https://render.com/docs/free), [Render enviro
 ## Launch verification — 11 October 2026
 
 All seven migrations ran against Neon. The deployed application passed public HTTPS/CSP and readiness checks, Secure/HttpOnly guest cookies, protected-file/API 404 checks, one legal move plus a bot reply in each of the three games, and a two-identity private WebSocket chess match with reconnect restoring its persisted move. The chess UI also restored both moves after reload. Local checks passed 66 server/unit tests, typecheck, lint and build; GitHub CI passed 14 browser scenarios across Chromium, Firefox and WebKit. These checks do not constitute a load test or production operations certification.
+
+
+## Publishing updates
+
+GitHub Actions is manual-only (`workflow_dispatch`); pushes and pull requests do not run it. Run local checks before pushing. If Render is configured to deploy only after CI checks, use **Manual Deploy → Deploy latest commit** for a reviewed update, or run the workflow explicitly. The start command must continue to run migrations before starting the application. Migration 0008 enables saved games and bounded history retention; do not seed production.

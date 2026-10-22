@@ -170,6 +170,7 @@ test('signed-in layout matrix, both languages and themes, every choice menu', as
   for (const path of [
     '/auth/me',
     '/platform/profile',
+    '/platform/saved',
     '/learn',
     '/scenarios',
     '/daily',

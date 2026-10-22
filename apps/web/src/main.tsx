@@ -27,3 +27,5 @@ import './learning2-i18n';
 import './learning2.css';
 import './home-i18n';
 import './home.css';
+import './refinement-i18n';
+import './refinement.css';

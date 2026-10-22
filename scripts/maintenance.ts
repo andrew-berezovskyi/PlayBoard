@@ -1,7 +1,7 @@
 import { pool } from '../apps/server/src/database';
+import { pruneMatchHistory, historyRetentionDays } from '../apps/server/src/history-retention';
 const apply = process.argv.includes('--apply');
-// Match histories and XP/rating ledgers are intentionally retained. These are
-// needed for replay, accounting and abuse checks, unlike expired ephemeral data.
+// Accounting ledgers survive; unsaved full match/event data expires separately.
 const policies = [
   ['sessions', 'expires_at < now()'],
   ['auth_tokens', 'expires_at < now()'],
@@ -25,8 +25,9 @@ try {
     console.log(`${table}: ${count} ${apply ? 'expired records to remove' : '(dry run)'}`);
     if (apply) await pool.query(`DELETE FROM ${table} WHERE ${condition}`);
   }
+  const removed = await pruneMatchHistory(apply);
   console.log(
-    'Match histories retained. Use provider storage alerts; never auto-upgrade to paid capacity.',
+    `Unsaved finished matches older than ${historyRetentionDays} days or waiting rooms older than 30 days: chess=${removed.chess}, board=${removed.board} (${apply ? 'removed' : 'dry run'}, bounded batch). Saved matches and accounting ledgers are retained.`,
   );
 } finally {
   await pool.end();

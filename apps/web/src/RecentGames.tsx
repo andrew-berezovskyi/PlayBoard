@@ -2,7 +2,9 @@ import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { Icon } from './components';
 import { EmptyState } from './ui';
+import { MatchSaveButton } from './MatchSaveButton';
 export type RecentMatch = {
+  saved?: boolean;
   id: string;
   game: string;
   status: 'waiting' | 'active' | 'finished';
@@ -33,10 +35,12 @@ export function RecentGames({
   matches,
   limit = 6,
   variant = 'list',
+  onSavedChange,
 }: {
   matches: RecentMatch[];
   limit?: number;
   variant?: 'list' | 'table';
+  onSavedChange?: () => void;
 }) {
   const { t, i18n } = useTranslation();
   if (!matches.length)
@@ -70,6 +74,10 @@ export function RecentGames({
                   {t(`homeHub.${key}`)}
                 </th>
               ))}
+              <th scope="col">
+                <span className="sr-only">{t('refine.saved')}</span>
+                <Icon name="bookmark" />
+              </th>
             </tr>
           </thead>
           <tbody>
@@ -131,6 +139,13 @@ export function RecentGames({
                       <Icon name="arrow" />
                     </Link>
                   </td>
+                  <td>
+                    <MatchSaveButton
+                      key={`${m.id}-${!!m.saved}`}
+                      match={m}
+                      onChange={onSavedChange}
+                    />
+                  </td>
                 </tr>
               );
             })}
@@ -179,6 +194,7 @@ export function RecentGames({
               {t(m.status === 'finished' ? 'polish.view' : 'polish.continue')}
               <Icon name="arrow" />
             </Link>
+            <MatchSaveButton key={`${m.id}-${!!m.saved}`} match={m} onChange={onSavedChange} />
           </article>
         );
       })}

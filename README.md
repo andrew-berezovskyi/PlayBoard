@@ -2,7 +2,7 @@
 
 [English](README.md) · [Українська](README.uk.md)
 
-[![Checks](https://github.com/andrew-berezovskyi/playboard/actions/workflows/check.yml/badge.svg)](https://github.com/andrew-berezovskyi/playboard/actions/workflows/check.yml)
+[Manual quality checks](https://github.com/andrew-berezovskyi/playboard/actions/workflows/check.yml)
 
 A responsive strategy game platform with **Chess**, **Draughts-64**, and **Wayline**, an original card-driven tactical game. Built with a real Node.js server and PostgreSQL, with Ukrainian and English interfaces, locally hosted Fixel fonts, and a minimal dark/light design.
 
@@ -19,6 +19,8 @@ A responsive strategy game platform with **Chess**, **Draughts-64**, and **Wayli
 - Friends, blocks, consent-based online status, invitations, notifications and shared match history.
 - Responsive Grid/Flex layouts and explicit media queries, touch/drag/keyboard controls, board/piece styles, card grids, capture effects, sound preferences and reduced motion.
 - Same-browser account linking and repeat-pair reward limits. These reduce farming but do not detect every alternate account or engine-assisted player.
+- A dedicated Play hub, collapsible sidebar and tabbed player profiles with ratings, activity, friends and achievements. The logo opens Home.
+- Up to **10 saved finished games per account**, available across devices. Unsaved full replays expire after 90 days; ratings, XP and compact result summaries remain.
 
 ## Stack and structure
 
@@ -48,7 +50,7 @@ npm run db:seed  # optional local demo account
 npm run dev
 ```
 
-Open [localhost:5173](http://localhost:5173). API: port 3001; PostgreSQL: port 54329. Optional demo: `demo@plyvra.local` / `LocalDemoOnly!2026`. Seed is restricted to local development and never runs automatically.
+Open [localhost:5173](http://localhost:5173). API: port 3001; PostgreSQL: port 54329. Seed is restricted to local development and never runs automatically.
 
 Emails are written to ignored `.local/mail` files by default. Open the verification/reset link from the latest file. For Mailpit use `MAIL_TRANSPORT=smtp` and open [localhost:8025](http://localhost:8025). This local delivery is separate from production email.
 
@@ -66,8 +68,10 @@ npx playwright install chromium firefox webkit
 npm run test:e2e
 npm run licenses
 npm run db:maintenance                 # dry run
-npm run db:maintenance -- --apply       # delete expired ephemeral records
+npm run db:maintenance -- --apply       # apply bounded retention cleanup
 ```
+
+**GitHub Actions runs manually only**: open Actions → Quality checks → Run workflow. Pushes and pull requests do not start tests. Local checks remain available before publishing.
 
 Integration tests use a separate `plyvra_test` database. Browser tests create local fixtures. The suite runs sequentially and waits between groups to respect production rate limits.
 
@@ -83,19 +87,25 @@ npm run db:restore -- --file=.local/backups/example.dump --confirm-overwrite
 
 `npm run build` creates `dist/web` and `dist/server`. With `SERVE_WEB=true`, `npm start` serves the frontend, API and Socket.IO from one origin; otherwise it starts the API only. [Render deployment](docs/DEPLOYMENT.md) covers Neon, HTTPS email delivery and provider quotas.
 
+## Saved games and retention
+
+Use the bookmark beside a finished game in your history to save it. The Saved tab in your account holds up to 10 games; remove one to make room. A game saved by either participant keeps its replay until nobody saves it anymore, subject to the 90-day age rule. Saving does not make a private game public. Account deletion removes that account’s bookmarks.
+
+Full unsaved finished matches and their move events expire after 90 days; abandoned waiting rooms expire after 30 days. Cleanup runs in bounded batches on recent-history requests, at most hourly per server instance, and through the maintenance command. Active games and compact accounting records remain. This reduces replay storage; it is not an unlimited storage guarantee.
+
 ## Interface
 
-![Desktop overview](docs/screenshots/overview-desktop.png)
+![Play hub on desktop](docs/screenshots/play-desktop.png)
 
-![Mobile catalog](docs/screenshots/library-mobile.png)
+![Player profile](docs/screenshots/profile-desktop.png)
 
-Screenshots show the running application. Generated raster artwork is not shipped with the frontend.
+Screenshots show the running application with local demonstration data. Generated raster artwork is not shipped with the frontend.
 
 ## Verification and remaining work
 
-Local verification: 100 unit/integration tests, TypeScript, ESLint and production builds pass. Browser checks cover all 24 course exercises and 26 tactical scenarios, three games, reconnects, keyboard/touch controls and 684 layout states across both languages and themes. Automated checks and browser emulation do not replace physical-device or manual accessibility audits.
+Local verification: 106 unit/integration tests, TypeScript, ESLint and production builds pass. Browser checks cover all 24 course exercises and 26 tactical scenarios, three games, reconnects, keyboard/touch controls and 684 layout states across both languages and themes. The current Play/profile refinement also covers six profile tabs, three game choices and widths from 320 to 1920 px in both languages and themes, including automatic accessibility checks. Automated checks and browser emulation do not replace physical-device or manual accessibility audits.
 
-Remaining: arbitrary rare chess dead-position adjudication beyond the implemented material/pawn-wall proofs; the IDF immediate small-material draw exception (the documented online variant uses move counters); long-term Wayline balance, comprehensive abuse detection, physical iPhone/Android checks and manual accessibility review. HTTPS, verified database TLS and registration email delivery are checked on the live beta. Production proxy/client-IP validation, storage caps and operational backup scheduling remain open; password-reset inbox delivery still needs a separate check. Optional PWA, OAuth, chat and Stockfish are not implemented.
+Remaining: arbitrary rare chess dead-position adjudication beyond the implemented material/pawn-wall proofs; the IDF immediate small-material draw exception (the documented online variant uses move counters); long-term Wayline balance, comprehensive abuse detection, physical iPhone/Android checks and manual accessibility review. HTTPS, verified database TLS and registration email delivery are checked on the live beta. Production proxy/client-IP validation, storage monitoring and operational backup scheduling remain open; password-reset inbox delivery still needs a separate check. Optional PWA, OAuth, chat and Stockfish are not implemented.
 
 ## Documentation and licenses
 

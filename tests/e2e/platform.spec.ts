@@ -82,8 +82,8 @@ test('phone navigation and offline state', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/');
   await page.getByRole('button', { name: 'Відкрити навігацію' }).click();
-  await page.getByRole('navigation').getByRole('link', { name: 'Каталог ігор' }).click();
-  await expect(page.getByRole('heading', { name: 'Ігри' })).toBeVisible();
+  await page.getByRole('navigation').getByRole('link', { name: 'Грати', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Грати', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Відкрити навігацію' })).toHaveAttribute(
     'aria-expanded',
     'false',

@@ -21,7 +21,7 @@ test('Home preserves game and time selection, routes correctly and starts all th
   await page.locator('.language-button').click();
   await expect(page).toHaveTitle('Playboard · Home');
   await expect(
-    page.locator('.sidebar').getByRole('link', { name: 'Home', exact: true }),
+    page.locator('.sidebar').getByRole('link', { name: 'Playboard', exact: true }),
   ).toHaveAttribute('href', '/');
   for (const [game, name] of [
     ['chess', 'Chess'],
