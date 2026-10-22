@@ -2,7 +2,7 @@ import i18n from 'i18next';
 import { initReactI18next } from 'react-i18next';
 const en = {
   nav: {
-    home: 'Overview',
+    home: 'Home',
     games: 'Game library',
     account: 'Your account',
     login: 'Sign in',
@@ -23,7 +23,7 @@ const en = {
     offline: 'You are offline. Reconnect to continue.',
     retry: 'Try again',
     notFound: 'This page is off the board.',
-    goHome: 'Back to overview',
+    goHome: 'Back to home',
     error: 'Something went wrong. Please try again.',
     all: 'All games',
     search: 'Find your next game',
@@ -163,7 +163,7 @@ const en = {
 };
 const uk = {
   nav: {
-    home: 'Огляд',
+    home: 'Головна',
     games: 'Каталог ігор',
     account: 'Твій акаунт',
     login: 'Увійти',

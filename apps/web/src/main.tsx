@@ -25,3 +25,5 @@ import './polish-i18n';
 import './polish.css';
 import './learning2-i18n';
 import './learning2.css';
+import './home-i18n';
+import './home.css';

@@ -3,7 +3,7 @@ const en = {
   authNote: 'One account for your games, lessons and progress.',
   playGuest: 'Play as a guest',
   chooseCard: 'Use the “{{card}}” movement card.',
-  overview: 'Overview',
+  overview: 'Home',
   welcome: 'Welcome, {{name}}',
   guestWelcome: 'Ready to play?',
   quickPlay: 'Quick play',

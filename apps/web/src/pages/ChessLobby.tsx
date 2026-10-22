@@ -15,12 +15,17 @@ export default function ChessLobby() {
     navigate = useNavigate();
   const [search] = useSearchParams();
   const initialMode = search.get('mode');
+  const requestedTime = search.get('time');
   const [mode, setMode] = useState<'bot' | 'private' | 'online'>(
       initialMode === 'online' || initialMode === 'private' ? initialMode : 'bot',
     ),
     [side, setSide] = useState<CreateChess['side']>('w'),
     [difficulty, setDifficulty] = useState<CreateChess['difficulty']>('intermediate'),
-    [time, setTime] = useState<CreateChess['timeControl']>('none'),
+    [time, setTime] = useState<CreateChess['timeControl']>(
+      requestedTime && Object.hasOwn(timeControls, requestedTime)
+        ? (requestedTime as CreateChess['timeControl'])
+        : 'none',
+    ),
     [ranked, setRanked] = useState(false),
     [busy, setBusy] = useState(false),
     [error, setError] = useState(''),

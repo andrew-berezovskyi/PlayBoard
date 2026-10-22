@@ -57,7 +57,10 @@ async function menuFits(page: Page, role: 'menu' | 'listbox') {
 
 test('real quick play, human-readable recent games and board orientation', async ({ page }) => {
   await page.goto('/');
-  await page.locator('.quick-play').getByRole('button', { name: 'Грати', exact: true }).click();
+  await page
+    .locator('.home-bot')
+    .getByRole('button', { name: 'Грати з ботом', exact: true })
+    .click();
   await expect(page).toHaveURL(/\/play\/chess\//);
   const id = page.url().split('/').at(-1)!;
   await page.locator('[data-square="e2"]').click();
@@ -73,7 +76,7 @@ test('real quick play, human-readable recent games and board orientation', async
     .filter({ has: page.locator(`a[href="/play/chess/${id}"]`) });
   await expect(row).toContainText('Шахи');
   await expect(row).toContainText('Бот');
-  await expect(row).toContainText('Ходів:');
+  await expect(row.getByLabel(/Ходів:/)).toBeVisible();
   await expect(row).not.toContainText(id.slice(0, 8));
   await row.getByRole('link', { name: 'Продовжити' }).click();
   await expect(page).toHaveURL(new RegExp(id));
@@ -249,7 +252,7 @@ test('signed-in layout matrix, both languages and themes, every choice menu', as
           if (path === '/settings')
             await expect(page.locator('input[name=displayName]')).toBeVisible();
           if (path === '/friends') await expect(page.locator('input[name=q]')).toBeVisible();
-          if (path === '/') await expect(page.locator('.progress-panel')).toBeVisible();
+          if (path === '/') await expect(page.locator('.home-progress')).toBeVisible();
           expect(
             await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
             `${path}: ${width}, ${lang}, ${theme}`,

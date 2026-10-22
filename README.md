@@ -10,6 +10,7 @@ A responsive strategy game platform with **Chess**, **Draughts-64**, and **Wayli
 
 ## Features
 
+- A responsive Home dashboard with quick game/time selection, real lesson positions, bot play, daily challenges, game history and personal progress.
 - Three independent engines with server-validated moves, three bot difficulties in workers, private invitations, human matchmaking, casual/ranked games and server clocks.
 - Reconnection and persisted match state, mutually accepted rematches, move history/replay, chess PGN/FEN and JSON exports for the other games.
 - Automatic guests, registration, email confirmation/reset, Argon2id passwords, HttpOnly sessions, profile editing/privacy and account deletion. Guest rooms transfer when creating a new account.
