@@ -196,18 +196,11 @@ export default function Home() {
             <span>{user ? `@${user.username}` : t('homeHub.guest')}</span>
           </div>
         </Link>
-        {profile ? (
+        {profile && (
           <div className="home-streak">
             <StatBadges streak={profile.streak} />
             <span>{t('homeHub.streak')}</span>
           </div>
-        ) : (
-          !user && (
-            <Link className="text-link" to="/login">
-              {t('nav.login')}
-              <Icon name="arrow" />
-            </Link>
-          )
         )}
       </header>
       <div className="home-game-switch" role="group" aria-label={t('homeHub.chooseGame')}>

@@ -6,11 +6,11 @@ test.beforeAll(async () => {
 });
 test('navigation, full localization, search and theme', async ({ page }) => {
   await page.goto('/');
-  await expect(page.getByRole('heading', { name: 'Готовий до партії?' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Головна', exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Switch to English' }).click();
-  await expect(page.getByRole('heading', { name: 'Ready to play?' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Home', exact: true })).toBeVisible();
   await page.reload();
-  await expect(page.getByRole('heading', { name: 'Ready to play?' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Home', exact: true })).toBeVisible();
   await page.goto('/games');
   await page.getByRole('searchbox').fill('chess');
   await expect(page.locator('.game-card')).toHaveCount(1);

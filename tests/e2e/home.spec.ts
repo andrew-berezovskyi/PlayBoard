@@ -2,6 +2,13 @@ import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { lessons } from '../../packages/shared/src/lessons';
 
+// Browser files share a loopback IP; let the previous suite's request window
+// expire without weakening the application's production rate limits.
+test.beforeAll(async () => {
+  test.setTimeout(70000);
+  await new Promise((resolve) => setTimeout(resolve, 61000));
+});
+
 test('Home preserves game and time selection, routes correctly and starts all three bots', async ({
   page,
 }) => {
