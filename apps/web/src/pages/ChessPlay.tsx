@@ -1,3 +1,4 @@
+import { PlayerAvatar, RegionFlag } from '../identity';
 import { Icon } from '../components';
 import { BoardCoordinates } from '../BoardCoordinates';
 import { Choice } from '../ui';
@@ -151,7 +152,11 @@ export default function ChessPlay() {
               { transform: `translate(${a.x - b.x}px,${a.y - b.y}px)` },
               { transform: 'translate(0,0)' },
             ],
-            { duration: 180, easing: 'ease-out' },
+            {
+              duration:
+                prefs.animationSpeed === 'slow' ? 400 : prefs.animationSpeed === 'fast' ? 100 : 180,
+              easing: 'ease-out',
+            },
           );
       }
     }
@@ -169,7 +174,7 @@ export default function ChessPlay() {
       osc.stop(ctx.currentTime + 0.1);
     }
     previousCount.current = count;
-  }, [match, sound, prefs.animations]);
+  }, [match, sound, prefs.animations, prefs.animationSpeed]);
   const chess = useMemo(() => (match ? loadChess(match.state) : null), [match]);
   const displayed = useMemo(
     () =>
@@ -331,10 +336,21 @@ export default function ChessPlay() {
         className={`player-strip ${match.status === 'active' && chess.turn() === side ? 'to-move' : ''}`}
       >
         <div className="player-avatar">
-          <ChessPiece type="k" color={side} />
+          {match.appearance?.[side]?.avatarUrl ? (
+            <PlayerAvatar
+              key={match.appearance[side].avatarUrl}
+              name={name(side === 'w' ? match.white : match.black)}
+              url={match.appearance[side].avatarUrl}
+            />
+          ) : (
+            <ChessPiece type="k" color={side} />
+          )}
         </div>
         <div className="player-name">
-          <strong>{name(side === 'w' ? match.white : match.black)}</strong>
+          <strong>
+            {name(side === 'w' ? match.white : match.black)}{' '}
+            <RegionFlag country={match.appearance?.[side]?.country} />
+          </strong>
           <span>
             {t(side === 'w' ? 'chess.white' : 'chess.black')} ·{' '}
             {t(match.connected[side] ? 'chess.connected' : 'chess.reconnecting')}
@@ -432,8 +448,15 @@ export default function ChessPlay() {
                         : t('chess.empty'),
                     })}
                     aria-pressed={selected === square}
-                    onClick={() => click(square)}
-                    draggable={!!piece && piece.color === match.yourSide && canPlay}
+                    onClick={(e) => {
+                      if (prefs.moveInput !== 'drag' || e.detail === 0) click(square);
+                    }}
+                    draggable={
+                      prefs.moveInput !== 'click' &&
+                      !!piece &&
+                      piece.color === match.yourSide &&
+                      canPlay
+                    }
                     onDragStart={(e) => {
                       e.dataTransfer.setData('text/plain', square);
                       setSelected(square);
@@ -496,6 +519,11 @@ export default function ChessPlay() {
             >
               <option value="classic">{t('chess.classic')}</option>
               <option value="walnut">{t('chess.walnut')}</option>
+              {['ocean', 'forest', 'slate', 'sand'].map((value) => (
+                <option key={value} value={value}>
+                  {t(`personal.${value}`)}
+                </option>
+              ))}
             </Choice>
             <button
               className="button compact"

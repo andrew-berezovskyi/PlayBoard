@@ -1,24 +1,14 @@
-export type Preferences = {
-  sound: boolean;
-  animations: boolean;
-  board: 'classic' | 'walnut';
-  pieces: 'solid' | 'outline';
-  cards: 'minimal' | 'diagram';
-  captureEffect: boolean;
-};
-export const defaultPreferences: Preferences = {
-  sound: false,
-  animations: true,
-  board: 'classic',
-  pieces: 'solid',
-  cards: 'minimal',
-  captureEffect: true,
-};
+import type { Preferences } from '../../../packages/shared/src/preferences';
+import { parsePreferences } from '../../../packages/shared/src/preferences';
+export { defaultPreferences, type Preferences } from '../../../packages/shared/src/preferences';
 export type Profile = {
   username: string;
   displayName: string;
   bio: string;
   avatar: string;
+  avatarUrl?: string | null;
+  backgroundUrl?: string | null;
+  country?: string | null;
   createdAt: string;
   stats: { games: number; wins: number; draws: number; losses: number };
   xp: number;
@@ -58,11 +48,8 @@ export type Profile = {
 };
 export function localPreferences(): Preferences {
   try {
-    return {
-      ...defaultPreferences,
-      ...JSON.parse(localStorage.getItem('playboard-preferences') ?? '{}'),
-    };
+    return parsePreferences(JSON.parse(localStorage.getItem('playboard-preferences') ?? '{}'));
   } catch {
-    return defaultPreferences;
+    return parsePreferences({});
   }
 }

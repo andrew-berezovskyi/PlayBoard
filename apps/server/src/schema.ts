@@ -10,6 +10,7 @@ export const users = pgTable('users', {
 export const sessions = pgTable(
   'sessions',
   {
+    id: uuid().defaultRandom().notNull(),
     tokenHash: text('token_hash').primaryKey(),
     userId: uuid('user_id')
       .notNull()

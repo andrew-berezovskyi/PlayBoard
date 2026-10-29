@@ -43,22 +43,7 @@ import type { PieceSymbol } from 'chess.js';
 export function Logo() {
   return (
     <span className="logo">
-      <svg viewBox="0 0 48 48" aria-hidden="true">
-        <rect
-          x="5"
-          y="5"
-          width="38"
-          height="38"
-          rx="10"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2.5"
-        />
-        <rect x="12" y="12" width="10" height="10" rx="3" fill="currentColor" />
-        <rect x="26" y="26" width="10" height="10" rx="3" fill="currentColor" />
-        <circle cx="31" cy="17" r="4" fill="currentColor" opacity=".5" />
-        <circle cx="17" cy="31" r="4" fill="currentColor" opacity=".5" />
-      </svg>
+      <img className="brand-mark" src="/brand-mark.svg" width="40" height="40" alt="" />
       <span>{brand.name}</span>
     </span>
   );

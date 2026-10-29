@@ -7,12 +7,15 @@ import './styles.css';
 import './luxury.css';
 import './chess.css';
 import App from './App';
+import { AppearanceProvider } from './Appearance';
 import { SessionProvider } from './session';
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <BrowserRouter>
       <SessionProvider>
-        <App />
+        <AppearanceProvider>
+          <App />
+        </AppearanceProvider>
       </SessionProvider>
     </BrowserRouter>
   </StrictMode>,
@@ -29,3 +32,6 @@ import './home-i18n';
 import './home.css';
 import './refinement-i18n';
 import './refinement.css';
+
+import './personal-i18n';
+import './personal.css';

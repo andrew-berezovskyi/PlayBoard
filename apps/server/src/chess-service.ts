@@ -1,3 +1,6 @@
+import { chessError } from './errors';
+export { chessError } from './errors';
+import { participantAppearance } from './profile-media';
 import { randomBytes, randomUUID, createHash } from 'node:crypto';
 import { Worker } from 'node:worker_threads';
 import type { FastifyInstance } from 'fastify';
@@ -54,9 +57,6 @@ type Participant = {
   user_id: string | null;
 };
 const tokenHash = (v: string) => createHash('sha256').update(v).digest('hex');
-export function chessError(code: string, statusCode = 400): never {
-  throw Object.assign(new Error(code), { statusCode, publicCode: code });
-}
 const idSchema = z.uuid();
 const guestCookie = config.NODE_ENV === 'production' ? '__Host-plyvra_guest' : 'plyvra_guest';
 const cookieOptions = {
@@ -220,6 +220,7 @@ export async function registerChess(app: FastifyInstance, authenticate: Authenti
         serverNow: Date.now(),
         white: seats.find((p) => p.side === 'w')?.display_name ?? null,
         black: seats.find((p) => p.side === 'b')?.display_name ?? null,
+        appearance: await participantAppearance(c, seats),
         yourSide: seat.side,
         result: row.result,
         drawOffer: row.draw_offer,
@@ -289,7 +290,14 @@ export async function registerChess(app: FastifyInstance, authenticate: Authenti
           row.turn_started_at = new Date();
         } else if (action.type === 'resign') {
           row.status = 'finished';
-          row.result = { winner: canPossiblyMate(chess, seat.side === 'w' ? 'b' : 'w') ? (seat.side === 'w' ? 'second' : 'first') : null, reason: 'resignation' };
+          row.result = {
+            winner: canPossiblyMate(chess, seat.side === 'w' ? 'b' : 'w')
+              ? seat.side === 'w'
+                ? 'second'
+                : 'first'
+              : null,
+            reason: 'resignation',
+          };
           row.draw_offer = null;
         } else if (action.type === 'offer_draw') {
           if (row.mode === 'bot') chessError('BOT_DRAW_UNAVAILABLE');

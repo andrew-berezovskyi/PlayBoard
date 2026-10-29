@@ -28,3 +28,5 @@ docs/PROJECT_SPEC.md
 docs/screenshots/*
 !docs/screenshots/play-desktop.png
 !docs/screenshots/profile-desktop.png
+
+!docs/screenshots/settings-desktop.png

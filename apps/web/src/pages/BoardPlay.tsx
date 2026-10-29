@@ -1,3 +1,4 @@
+import { PlayerAvatar, RegionFlag } from '../identity';
 import { Icon } from '../components';
 import { BoardCoordinates } from '../BoardCoordinates';
 import { Choice } from '../ui';
@@ -161,7 +162,15 @@ export default function BoardPlay() {
                   { transform: `translate(${source.x - box.x}px,${source.y - box.y}px)` },
                   { transform: 'translate(0,0)' },
                 ],
-                { duration: 180, easing: 'ease-out' },
+                {
+                  duration:
+                    prefs.animationSpeed === 'slow'
+                      ? 400
+                      : prefs.animationSpeed === 'fast'
+                        ? 100
+                        : 180,
+                  easing: 'ease-out',
+                },
               );
         }
       }
@@ -180,7 +189,7 @@ export default function BoardPlay() {
       }
     }
     previous.current = count;
-  }, [match, prefs.animations, prefs.sound]);
+  }, [match, prefs.animations, prefs.sound, prefs.animationSpeed]);
   const displayed = useMemo(() => {
     if (!match) return null;
     if (review === null) return match.state;
@@ -283,7 +292,15 @@ export default function BoardPlay() {
         className={`player-strip ${match!.status === 'active' && match!.state.turn === side ? 'to-move' : ''}`}
       >
         <div className="player-avatar">
-          <BoardPiece piece={side === 'w' ? 2 : -2} game={match!.game} />
+          {match!.appearance?.[side]?.avatarUrl ? (
+            <PlayerAvatar
+              key={match!.appearance![side].avatarUrl}
+              name={name ?? ''}
+              url={match!.appearance![side].avatarUrl}
+            />
+          ) : (
+            <BoardPiece piece={side === 'w' ? 2 : -2} game={match!.game} />
+          )}
         </div>
         <div className="player-name">
           <strong>
@@ -291,7 +308,8 @@ export default function BoardPlay() {
               ? t('chess.guest')
               : name === 'Bot'
                 ? `${t('chess.bot')} · ${t(`chess.${match!.difficulty}`)}`
-                : (name ?? t('chess.waiting'))}
+                : (name ?? t('chess.waiting'))}{' '}
+            <RegionFlag country={match!.appearance?.[side]?.country} />
           </strong>
           <span>{t(side === 'w' ? 'chess.white' : 'chess.black')}</span>
         </div>
@@ -393,8 +411,15 @@ export default function BoardPlay() {
                     aria-label={`${coordinate(square, size)}: ${piece ? t(piece > 0 ? 'product.white' : 'product.black') + ' ' + t(match.game === 'checkers' ? (Math.abs(piece) === 2 ? 'product.king' : 'product.man') : Math.abs(piece) === 2 ? 'product.navigator' : 'product.scout') : t('product.empty')}`}
                     aria-pressed={path.at(-1) === square}
                     className={`board-square ${dark ? 'dark' : 'light'} ${path.includes(square) ? 'is-selected' : ''} ${relay ? 'relay-square' : ''}`}
-                    onClick={() => click(square)}
-                    draggable={!!piece && canPlay && (piece > 0 ? 'w' : 'b') === match.yourSide}
+                    onClick={(e) => {
+                      if (prefs.moveInput !== 'drag' || e.detail === 0) click(square);
+                    }}
+                    draggable={
+                      prefs.moveInput !== 'click' &&
+                      !!piece &&
+                      canPlay &&
+                      (piece > 0 ? 'w' : 'b') === match.yourSide
+                    }
                     onDragStart={(e) => {
                       e.dataTransfer.setData('text/plain', String(square));
                       setPath([square]);
@@ -494,6 +519,11 @@ export default function BoardPlay() {
             >
               <option value="classic">{t('product.classic')}</option>
               <option value="walnut">{t('product.walnut')}</option>
+              {['ocean', 'forest', 'slate', 'sand'].map((value) => (
+                <option key={value} value={value}>
+                  {t(`personal.${value}`)}
+                </option>
+              ))}
             </Choice>
           </div>
         </section>

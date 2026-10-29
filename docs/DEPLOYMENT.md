@@ -36,3 +36,11 @@ All seven migrations ran against Neon. The deployed application passed public HT
 ## Publishing updates
 
 GitHub Actions is manual-only (`workflow_dispatch`); pushes and pull requests do not run it. Run local checks before pushing. If Render is configured to deploy only after CI checks, use **Manual Deploy → Deploy latest commit** for a reviewed update, or run the workflow explicitly. The start command must continue to run migrations before starting the application. Migration 0008 enables saved games and bounded history retention; do not seed production.
+
+## Search metadata and mail-domain diagnostics
+
+The server emits public introductory HTML before React starts, plus unique page descriptions, canonical/Open Graph tags and WebSite microdata. `/sitemap.xml` lists public routes only; `/robots.txt` excludes private account/game/API paths. Unknown frontend routes return HTTP 404 and noindex. Client navigation updates metadata too. Search crawlers can still choose not to index a page; a checker score is not a security certificate.
+
+SPF/DKIM/DMARC apply to the email sender domain. A missing record on the website's `onrender.com` subdomain is not evidence of an application data leak. This app does not control Render's parent DNS. Authenticate an owner-controlled sender domain in Brevo if one is available; do not invent DNS records or enable a paid domain without the owner's decision. Shared-IP Brevo delivery does not require adding an arbitrary SPF record to the web host. See [Brevo authentication](https://help.brevo.com/hc/en-us/articles/12163873383186-Authenticate-your-domain-with-Brevo-Brevo-code-DKIM-DMARC).
+
+Free Render cold starts can dominate FCP/LCP after inactivity. Initial public HTML, font preloads, small local assets and lazy page chunks help after startup but cannot remove provider sleep. Measure warm and cold visits separately; do not create artificial keep-alive traffic.

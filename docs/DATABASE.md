@@ -51,3 +51,6 @@ Migration 0007_account_devices.sql stores user_id/device_hash/seen_at with an in
 
 
 Migration 0008_saved_matches.sql adds account-owned bookmarks with a composite primary key, a match lookup index and partial retention indexes. The server enforces the ten-game quota under an account row lock, verifies participation and locks the full finished match before saving. A match can belong to either engine table, so ownership and existence are checked transactionally rather than through a polymorphic foreign key. Account deletion cascades bookmarks.
+
+
+Migration 0009_profile_media_security.sql adds optional profile country, bounded `profile_media` bytea rows (one avatar/background each per account), opaque session IDs and durable hashed auth budgets. Media and sessions cascade on account deletion. No image originals, filenames or EXIF are retained. Preferences use a shared strict schema with backward-compatible defaults. Readable profile/match responses contain only generated media URLs.

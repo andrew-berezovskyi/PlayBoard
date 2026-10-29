@@ -15,14 +15,16 @@ test('touch menus, saved preferences and learning on an emulated phone', async (
   const page = await context.newPage();
   try {
     await page.goto('/settings');
+    await page.getByRole('button', { name: 'Дошка й фігури', exact: true }).tap();
     expect(await page.evaluate(() => matchMedia('(pointer: coarse)').matches)).toBe(true);
-    for (const label of await page.locator('.check-label').all())
+    for (const label of await page.locator('.check-label:visible').all())
       expect((await label.boundingBox())!.height).toBeGreaterThanOrEqual(44);
     await page.getByRole('combobox', { name: 'Оформлення карток' }).tap();
     await menuFits(page, 'listbox');
     await page.getByRole('option', { name: 'З координатною сіткою', exact: true }).tap();
     await page.getByRole('button', { name: 'Зберегти зміни', exact: true }).tap();
     await page.reload();
+    await page.getByRole('button', { name: 'Дошка й фігури', exact: true }).tap();
     await expect(page.getByRole('combobox', { name: 'Оформлення карток' })).toContainText(
       'З координатною сіткою',
     );

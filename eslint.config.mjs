@@ -5,6 +5,15 @@ export default tseslint.config(
   {
     ignores: ['node_modules/**', 'dist/**', '.local/**', 'test-results/**', 'playwright-report/**'],
   },
+  {
+    files: ['apps/web/**/*.{ts,tsx}'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        { patterns: ['**/server/**', 'node:*', 'pg', 'dotenv', 'argon2', 'sharp'] },
+      ],
+    },
+  },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {

@@ -22,9 +22,13 @@ A responsive strategy game platform with **Chess**, **Draughts-64**, and **Wayli
 - A dedicated Play hub, collapsible sidebar and tabbed player profiles with ratings, activity, friends and achievements. The logo opens Home.
 - Up to **10 saved finished games per account**, available across devices. Unsaved full replays expire after 90 days; ratings, XP and compact result summaries remain.
 
+- Verified accounts can upload bounded, server-reencoded avatars and a private background. Optional country flags appear in profiles and games.
+- Six board palettes, visual background presets, glass surfaces, interface spacing, move methods, coordinates and animation controls with live preview. Profile history expands on demand.
+- Durable account-aware auth budgets, owned-session listing/revocation and single-use recovery; public HTML/SEO metadata, sitemap and robots directives.
+
 ## Stack and structure
 
-React 19, TypeScript, Vite, React Router, i18next; CSS Grid/Flex/media queries. Fastify, Socket.IO, Zod, Drizzle, PostgreSQL, Argon2id. Vitest, Playwright and axe.
+React 19, TypeScript, Vite, React Router, i18next; CSS Grid/Flex/media queries. Fastify, Socket.IO, Zod, Drizzle, PostgreSQL, Argon2id. Sharp handles server-side photo decoding. Vitest, Playwright and axe.
 
 - `apps/web` — pages, board interfaces, localization and styles.
 - `apps/server` — authentication, matches, worker bots, learning, progress and SQL migrations.
@@ -99,11 +103,13 @@ Full unsaved finished matches and their move events expire after 90 days; abando
 
 ![Player profile](docs/screenshots/profile-desktop.png)
 
+![Board and interface customization](docs/screenshots/settings-desktop.png)
+
 Screenshots show the running application with local demonstration data. Generated raster artwork is not shipped with the frontend.
 
 ## Verification and remaining work
 
-Local verification: 106 unit/integration tests, TypeScript, ESLint and production builds pass. Browser checks cover all 24 course exercises and 26 tactical scenarios, three games, reconnects, keyboard/touch controls and 684 layout states across both languages and themes. The current Play/profile refinement also covers six profile tabs, three game choices and widths from 320 to 1920 px in both languages and themes, including automatic accessibility checks. Automated checks and browser emulation do not replace physical-device or manual accessibility audits.
+Local verification: 113 unit/integration tests, TypeScript, ESLint and production builds pass. Browser checks cover all 24 course exercises and 26 tactical scenarios, three games, reconnects, keyboard/touch controls and 684 layout states across both languages and themes. The current Play/profile refinement also covers six profile tabs, three game choices and widths from 320 to 1920 px in both languages and themes, including automatic accessibility checks. Automated checks and browser emulation do not replace physical-device or manual accessibility audits.
 
 Remaining: arbitrary rare chess dead-position adjudication beyond the implemented material/pawn-wall proofs; the IDF immediate small-material draw exception (the documented online variant uses move counters); long-term Wayline balance, comprehensive abuse detection, physical iPhone/Android checks and manual accessibility review. HTTPS, verified database TLS and registration email delivery are checked on the live beta. Production proxy/client-IP validation, storage monitoring and operational backup scheduling remain open; password-reset inbox delivery still needs a separate check. Optional PWA, OAuth, chat and Stockfish are not implemented.
 
@@ -111,4 +117,4 @@ Remaining: arbitrary rare chess dead-position adjudication beyond the implemente
 
 [Architecture](docs/ARCHITECTURE.md) · [Database](docs/DATABASE.md) · [API](docs/API.md) · [Rules](docs/GAME_RULES.md) · [Security](docs/SECURITY.md) · [Deployment](docs/DEPLOYMENT.md) · [Licenses](docs/LICENSES.md)
 
-Fixel is distributed under SIL OFL; its license is retained. No Onitama publisher artwork is included. No project-wide license has been granted yet; dependency licenses remain applicable. The intended hosting budget is 0 USD within free quotas, not unlimited capacity or guaranteed uptime. There are no payments or automatic paid upgrades.
+Country flags use flag-icons under MIT, bundled in a local atlas. Fixel is distributed under SIL OFL; its license is retained. No Onitama publisher artwork is included. No project-wide license has been granted yet; dependency licenses remain applicable. The intended hosting budget is 0 USD within free quotas, not unlimited capacity or guaranteed uptime. There are no payments or automatic paid upgrades.

@@ -51,6 +51,7 @@ export type MatchView = {
   serverNow: number;
   white: string | null;
   black: string | null;
+  appearance?: Record<string, { country: string | null; avatarUrl: string | null }>;
   yourSide: 'w' | 'b';
   result: Outcome | null;
   drawOffer: 'w' | 'b' | null;

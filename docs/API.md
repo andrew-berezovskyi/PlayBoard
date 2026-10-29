@@ -58,3 +58,13 @@ Course mode: /learn/:gameId/course is a frontend route. POST /api/learn/:id/comp
 Tactical training v2: GET /api/scenarios returns the catalog with account completion flags. GET /api/scenarios/:id returns a versioned objective and initial board, excluding evaluation rules and solutions. POST /api/scenarios/:id/step accepts {version:2,actions:[humanAction,...],hint?:1|2|3,solution?:boolean}. The server replays the human prefix and deterministic opponent replies through the game engines, validates each objective, and returns state/stage/total/completed/replies. Incorrect prefixes receive LESSON_WRONG; old v1 lesson contracts stay unchanged. Hint 1 is conceptual, hint 2 focuses a source piece, hint 3 reveals a move. Solutions are exposed only on an explicit solution request.
 
 Authenticated completion writes the distinct v2 lesson ID and awards 15 XP once in a transaction; hints and solution requests award no XP. Guests can practise without permanent rewards. Browser session storage preserves an unfinished tactical prefix across reloads in that tab; the server always revalidates it. Legacy lesson IDs, daily lesson selection and existing progress are preserved.
+
+
+## Photos, appearance and sessions
+
+- Profile responses include optional `country` and versioned `avatarUrl`; only the owner receives `backgroundUrl` and private settings. Match views expose participant `appearance` (country and avatar URL only).
+- POST /api/platform/media/:kind (`avatar` or `background`) accepts strict JSON `{image:base64}` or `{remove:true}`. Uploads require a verified account; input raster limit 2 MiB. Returns `{url}`; active formats, animation, oversized and invalid images are rejected.
+- GET /api/platform/media/:username/:kind/:version returns authorized, re-encoded WebP only, never original bytes. Backgrounds are private.
+- Settings accept an optional ISO `country` (empty clears it) and shared validated appearance preferences. An omitted country preserves existing values for older clients.
+- GET /api/auth/sessions returns only owned opaque IDs, creation/expiry timestamps and a `current` flag. POST /api/auth/revoke-sessions `{password}` verifies current credentials and revokes other sessions.
+- GET /robots.txt and /sitemap.xml describe only public pages. Public HTML includes a real initial heading, content, links, canonical and Open Graph metadata before client startup. Private pages remain noindex.

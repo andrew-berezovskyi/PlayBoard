@@ -1,3 +1,4 @@
+import { PlayerAvatar, RegionFlag } from '../identity';
 import { useEffect, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
@@ -78,6 +79,8 @@ export default function Profile() {
     { user, loading, error: sessionError, refresh } = useSession(),
     { t, i18n } = useTranslation();
   const [search, setSearch] = useSearchParams();
+  const [expandedHistory, setExpandedHistory] = useState(false);
+  const [historyPreviewLimit, setHistoryPreviewLimit] = useState(3);
   const own = !!user && (!username || username === user.username);
   const [profile, setProfile] = useState<Data | null>(null),
     [recent, setRecent] = useState<RecentMatch[]>([]),
@@ -125,6 +128,38 @@ export default function Profile() {
       active = false;
     };
   }, [username, own, loading, revision, user]);
+
+  useEffect(() => {
+    if (tab !== 'overview' || expandedHistory || !profile) return;
+    const aside = document.querySelector<HTMLElement>('.profile-aside'),
+      history = document.querySelector<HTMLElement>('.profile-history');
+    if (!aside || !history) return;
+    const resize = () => {
+      if (innerWidth <= 1200) {
+        setHistoryPreviewLimit(3);
+        return;
+      }
+      const rows = Array.from(history.querySelectorAll<HTMLElement>('tbody tr'));
+      if (!rows.length) return;
+      const rowHeight = rows[0].getBoundingClientRect().height;
+      if (!rowHeight) return;
+      const overhead =
+        history.getBoundingClientRect().height -
+        rows.reduce((sum, row) => sum + row.getBoundingClientRect().height, 0);
+      const available =
+        aside.getBoundingClientRect().bottom - history.getBoundingClientRect().top - overhead;
+      setHistoryPreviewLimit(Math.max(1, Math.min(3, Math.floor(available / rowHeight))));
+    };
+    const observer = new ResizeObserver(resize);
+    observer.observe(aside);
+    observer.observe(history);
+    window.addEventListener('resize', resize);
+    resize();
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('resize', resize);
+    };
+  }, [tab, expandedHistory, profile]);
 
   if (loading || loadingProfile) return <p role="status">{t('common.loading')}</p>;
   if (sessionError)
@@ -185,31 +220,48 @@ export default function Profile() {
         <span>{profile.stats.games}</span>
       </div>
       {own ? (
-        <RecentGames matches={finished} limit={20} variant="table" onSavedChange={retry} />
+        <RecentGames
+          matches={finished}
+          limit={tab === 'overview' && !expandedHistory ? historyPreviewLimit : 20}
+          variant="table"
+          onSavedChange={retry}
+        />
       ) : (
         <div className="public-match-history">
-          {profile.history.map((match) => (
-            <div key={match.match_id}>
-              <span>{t(`games.${match.game}`)}</span>
-              <strong>
-                {t(
-                  match.score === 1
-                    ? 'product.wins'
-                    : match.score === 0
-                      ? 'product.losses'
-                      : 'product.draws',
-                )}
-              </strong>
-              <time dateTime={match.created_at}>
-                {new Intl.DateTimeFormat(i18n.language, { dateStyle: 'short' }).format(
-                  new Date(match.created_at),
-                )}
-              </time>
-            </div>
-          ))}
+          {profile.history
+            .slice(0, tab === 'overview' && !expandedHistory ? 3 : 20)
+            .map((match) => (
+              <div key={match.match_id}>
+                <span>{t(`games.${match.game}`)}</span>
+                <strong>
+                  {t(
+                    match.score === 1
+                      ? 'product.wins'
+                      : match.score === 0
+                        ? 'product.losses'
+                        : 'product.draws',
+                  )}
+                </strong>
+                <time dateTime={match.created_at}>
+                  {new Intl.DateTimeFormat(i18n.language, { dateStyle: 'short' }).format(
+                    new Date(match.created_at),
+                  )}
+                </time>
+              </div>
+            ))}
           {!profile.history.length && <EmptyState title={t('product.noGames')} />}
         </div>
       )}
+      {tab === 'overview' &&
+        (own ? finished.length : profile.history.length) > historyPreviewLimit && (
+          <button
+            className="button secondary profile-more"
+            aria-expanded={expandedHistory}
+            onClick={() => setExpandedHistory((v) => !v)}
+          >
+            {t(expandedHistory ? 'personal.less' : 'personal.more')}
+          </button>
+        )}
       {own && <p className="history-retention-note">{t('refine.retention')}</p>}
     </section>
   );
@@ -244,10 +296,12 @@ export default function Profile() {
     <div className="player-profile">
       <header className="profile-cover">
         <div className={`profile-portrait avatar-${profile.avatar}`} aria-hidden="true">
-          {(profile.displayName || profile.username).slice(0, 1).toUpperCase()}
+          <PlayerAvatar name={profile.displayName || profile.username} url={profile.avatarUrl} />
         </div>
         <div className="profile-intro">
-          <h1>{profile.displayName || profile.username}</h1>
+          <h1>
+            {profile.displayName || profile.username} <RegionFlag country={profile.country} />
+          </h1>
           <p className="profile-handle">@{profile.username}</p>
           {profile.bio && <p className="profile-bio">{profile.bio}</p>}
           <div className="profile-meta">

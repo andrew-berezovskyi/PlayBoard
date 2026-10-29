@@ -7,6 +7,9 @@ import argon2 from 'argon2';
 import { recentMatches, registerSavedMatches } from './match-history';
 import { pruneMatchHistory } from './history-retention';
 import { config } from './config';
+import { preferencesSchema } from '../../../packages/shared/src/preferences';
+import { countryCodes } from '../../../packages/shared/src/countries';
+import { registerMedia, mediaUrl } from './profile-media';
 type Dependencies = {
   actorFrom: (cookies: Record<string, string | undefined>) => Promise<Actor | null>;
   hashPassword: (password: string) => Promise<string>;
@@ -14,6 +17,7 @@ type Dependencies = {
 };
 export async function registerPlatform(app: FastifyInstance, deps: Dependencies) {
   registerSavedMatches(app, deps.actorFrom);
+  registerMedia(app, deps.actorFrom);
   let lastRetention = 0;
   const account = async (cookies: Record<string, string | undefined>) => {
     const actor = await deps.actorFrom(cookies);
@@ -87,6 +91,12 @@ export async function registerPlatform(app: FastifyInstance, deps: Dependencies)
         [userId],
       )
     ).rows[0].points as number;
+    const media = (
+      await pool.query<{ kind: string; version: string }>(
+        'SELECT kind,version FROM profile_media WHERE user_id=$1',
+        [userId],
+      )
+    ).rows;
     const league =
       season >= 3000
         ? 'master'
@@ -104,6 +114,19 @@ export async function registerPlatform(app: FastifyInstance, deps: Dependencies)
       displayName: p.display_name || p.username,
       bio: p.bio,
       avatar: p.avatar,
+      country: p.country,
+      avatarUrl: (() => {
+        const m = media.find((m) => m.kind === 'avatar');
+        return m ? mediaUrl(p.username, 'avatar', m.version) : null;
+      })(),
+      ...(own
+        ? {
+            backgroundUrl: (() => {
+              const m = media.find((m) => m.kind === 'background');
+              return m ? mediaUrl(p.username, 'background', m.version) : null;
+            })(),
+          }
+        : {}),
       createdAt: p.created_at,
       stats,
       xp,
@@ -179,21 +202,16 @@ export async function registerPlatform(app: FastifyInstance, deps: Dependencies)
       chessError('PRIVATE_PROFILE', 403);
     return { profile: await details(user.id, actor?.userId === user.id) };
   });
-  const preferences = z
-    .object({
-      sound: z.boolean(),
-      animations: z.boolean(),
-      board: z.enum(['classic', 'walnut']),
-      pieces: z.enum(['solid', 'outline']),
-      cards: z.enum(['minimal', 'diagram']).default('minimal'),
-      captureEffect: z.boolean().default(true),
-    })
-    .strict();
+  const preferences = preferencesSchema;
   const settings = z
     .object({
       displayName: z.string().trim().max(40),
       bio: z.string().trim().max(500),
       avatar: z.enum(['navy', 'slate', 'rose', 'sage']),
+      country: z
+        .string()
+        .refine((v) => v === '' || countryCodes.includes(v))
+        .optional(),
       publicProfile: z.boolean(),
       showOnline: z.boolean(),
       invitations: z.enum(['everyone', 'friends', 'none']),
@@ -215,7 +233,7 @@ export async function registerPlatform(app: FastifyInstance, deps: Dependencies)
     const user = await account(req.cookies),
       v = settings.parse(req.body);
     await pool.query(
-      'INSERT INTO user_profiles(user_id,display_name,bio,avatar,public_profile,show_online,invitations,timezone,preferences) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9) ON CONFLICT(user_id) DO UPDATE SET display_name=$2,bio=$3,avatar=$4,public_profile=$5,show_online=$6,invitations=$7,timezone=$8,preferences=$9',
+      "INSERT INTO user_profiles(user_id,display_name,bio,avatar,public_profile,show_online,invitations,timezone,preferences,country) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,NULLIF($10,'')) ON CONFLICT(user_id) DO UPDATE SET display_name=$2,bio=$3,avatar=$4,public_profile=$5,show_online=$6,invitations=$7,timezone=$8,preferences=$9,country=CASE WHEN $10::text IS NULL THEN user_profiles.country ELSE NULLIF($10,'') END",
       [
         user.userId,
         v.displayName,
@@ -226,6 +244,7 @@ export async function registerPlatform(app: FastifyInstance, deps: Dependencies)
         v.invitations,
         v.timezone,
         JSON.stringify(v.preferences),
+        v.country ?? null,
       ],
     );
     return { ok: true };

@@ -47,6 +47,7 @@ test('real registration, session reload and logout', async ({ page }) => {
     page.locator('.topbar').getByRole('button', { name: 'Вийти', exact: true }),
   ).toHaveCount(0);
   await page.goto('/settings');
+  await page.getByRole('button', { name: 'Безпека', exact: true }).click();
   await page.getByRole('button', { name: 'Вийти', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Гостьовий профіль' })).toBeVisible();
   await page.getByRole('main').getByRole('link', { name: 'Увійти', exact: true }).click();

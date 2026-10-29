@@ -35,6 +35,9 @@ it('serves deep SPA routes while preserving API and asset errors', async () => {
     expect(response.body).toContain('Playboard');
   }
   expect((await app.inject('/api/health')).json()).toEqual({ status: 'ok' });
+  const missing = await app.inject({ url: '/not-a-real-route', headers: { accept: 'text/html' } });
+  expect(missing.statusCode).toBe(404);
+  expect(missing.headers['x-robots-tag']).toContain('noindex');
   for (const path of [
     '/api/missing',
     '/socket.io/missing',

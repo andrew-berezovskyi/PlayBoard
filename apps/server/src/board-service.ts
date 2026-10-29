@@ -1,3 +1,4 @@
+import { participantAppearance } from './profile-media';
 import { randomBytes, randomUUID, createHash } from 'node:crypto';
 import { Worker } from 'node:worker_threads';
 import type { FastifyInstance } from 'fastify';
@@ -196,6 +197,7 @@ export async function registerBoards(
         serverNow: Date.now(),
         white: p.find((p) => p.side === 'w')?.display_name ?? null,
         black: p.find((p) => p.side === 'b')?.display_name ?? null,
+        appearance: await participantAppearance(c, p),
         yourSide: seat.side,
         result: r.result,
         drawOffer: r.draw_offer,

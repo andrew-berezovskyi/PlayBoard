@@ -14,18 +14,19 @@ Generated from installed package manifests. Versions are fixed by package-lock.j
 - chess.js 1.4.0: BSD-2-Clause
 - dotenv 18.0.7: BSD-2-Clause
 - drizzle-orm 0.45.4: Apache-2.0
-- fastify 5.12.5: MIT
+- fastify 5.12.7: MIT
 - i18next 26.4.3: MIT
 - lucide-react 1.55.0: ISC
-- nodemailer 10.1.0: MIT-0
+- nodemailer 10.3.1: MIT-0
 - pg 8.23.1: MIT
 - react 19.3.0: MIT
 - react-dom 19.3.0: MIT
 - react-i18next 17.0.16: MIT
 - react-router-dom 7.18.4: MIT
+- sharp 0.35.5: Apache-2.0
 - socket.io 4.8.4: MIT
 - socket.io-client 4.8.4: MIT
-- zod 4.6.5: MIT
+- zod 4.6.7: MIT
 ## development
 
 - @axe-core/playwright 4.13.0: MPL-2.0
@@ -41,8 +42,8 @@ Generated from installed package manifests. Versions are fixed by package-lock.j
 - embedded-postgres 18.4.0-beta.17: MIT
 - eslint 10.12.0: MIT
 - eslint-plugin-react-hooks 7.1.1: MIT
+- flag-icons 7.6.0: MIT
 - prettier 3.9.10: MIT
-- sharp 0.35.5: Apache-2.0
 - tsup 8.5.1: MIT
 - tsx 4.23.15: MIT
 - typescript 6.0.3: Apache-2.0
@@ -55,3 +56,7 @@ Chess.js is installed under BSD-2-Clause. Stockfish is not installed or distribu
 ## Font assets
 
 Fixel (MacPaw, 2023): SIL Open Font License 1.1, downloaded from the official fonts.macpaw.com source. Notices: apps/web/public/fonts/OFL-Fixel.txt and docs/licenses/FIXEL.txt.
+
+## Country flags
+
+flag-icons country flag artwork is MIT licensed and bundled as a local raster atlas. Original license: docs/licenses/FLAG_ICONS.txt. Regenerate with npm run assets:flags. No Chess.com artwork is copied.

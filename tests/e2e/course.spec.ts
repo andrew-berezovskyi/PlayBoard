@@ -56,11 +56,13 @@ test('Firefox and WebKit support mobile courses, settings and bot boards', async
     try {
       const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
       await page.goto('http://localhost:5173/settings');
+      await page.getByRole('button', { name: 'Дошка й фігури', exact: true }).click();
       await page.getByRole('combobox', { name: 'Оформлення карток' }).click();
       await page.getByRole('option', { name: 'З координатною сіткою', exact: true }).click();
       await page.getByLabel('Ефект взяття').uncheck();
       await page.getByRole('button', { name: 'Зберегти зміни', exact: true }).click();
       await page.reload();
+      await page.getByRole('button', { name: 'Дошка й фігури', exact: true }).click();
       await expect(page.getByRole('combobox', { name: 'Оформлення карток' })).toContainText(
         'З координатною сіткою',
       );

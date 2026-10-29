@@ -14,4 +14,5 @@ for (const [group, deps] of Object.entries({
 }
 content +=
   '\nChess.js is installed under BSD-2-Clause. Stockfish is not installed or distributed. Onitama publisher artwork/title is not included. Logo, boards and figures are original code assets; no generated raster image is shipped.\n\n## Font assets\n\nFixel (MacPaw, 2023): SIL Open Font License 1.1, downloaded from the official fonts.macpaw.com source. Notices: apps/web/public/fonts/OFL-Fixel.txt and docs/licenses/FIXEL.txt.\n';
+content+='\n## Country flags\n\nflag-icons country flag artwork is MIT licensed and bundled as a local raster atlas. Original license: docs/licenses/FLAG_ICONS.txt. Regenerate with npm run assets:flags. No Chess.com artwork is copied.\n';
 await writeFile('docs/LICENSES.md', content);

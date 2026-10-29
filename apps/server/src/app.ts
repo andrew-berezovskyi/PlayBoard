@@ -1,3 +1,4 @@
+import { registerAccountSecurity, consumeAuthBudget, clearLoginBudget } from './account-security';
 import Fastify from 'fastify';
 import cookie from '@fastify/cookie';
 import helmet from '@fastify/helmet';
@@ -86,6 +87,11 @@ export async function buildApp() {
   await app.register(rateLimit, { max: 120, timeWindow: '1 minute' });
   app.addHook('onRequest', async (req, reply) => {
     reply.header('Cache-Control', 'no-store');
+    reply.header('Referrer-Policy', 'no-referrer');
+    reply.header('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=()');
+    if (req.url.startsWith('/api/')) reply.header('X-Robots-Tag', 'noindex, nofollow');
+    if (req.headers['sec-fetch-site'] === 'cross-site' && req.url.startsWith('/api/'))
+      return reply.code(403).send({ error: 'FORBIDDEN_ORIGIN' });
     if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method)) {
       if (
         !req.headers.origin ||
@@ -165,6 +171,7 @@ export async function buildApp() {
     const user = await sessionUser(req.cookies[cookieName]);
     return { user: user ? view(user) : null };
   });
+  registerAccountSecurity(app, { cookieName, hashToken, sessionUser });
   const authLimit = { config: { rateLimit: { max: 10, timeWindow: '1 minute' } } };
   async function recordDevice(
     userId: string,
@@ -225,9 +232,12 @@ export async function buildApp() {
   });
   app.post('/api/auth/login', authLimit, async (req, reply) => {
     const input = loginSchema.parse(req.body);
+    if (!(await consumeAuthBudget('login', input.email, 15, 15)))
+      return reply.code(429).send({ error: 'TOO_MANY_REQUESTS' });
     const [user] = await db.select().from(users).where(eq(users.email, input.email));
     const valid = await argon2.verify(user?.passwordHash ?? dummyHash, input.password);
     if (!user || !valid) return reply.code(401).send({ error: 'INVALID_CREDENTIALS' });
+    await clearLoginBudget(input.email);
     const token = await createSession(user.id, req.cookies[cookieName]);
     reply.setCookie(cookieName, token, cookieOptions);
     await recordDevice(user.id, req, reply);
@@ -264,11 +274,13 @@ export async function buildApp() {
   app.post('/api/auth/resend-verification', authLimit, async (req, reply) => {
     const user = await sessionUser(req.cookies[cookieName]);
     if (!user) return reply.code(401).send({ error: 'UNAUTHORIZED' });
+    if (!(await consumeAuthBudget('verify', user.id, 5, 60))) return { ok: true };
     if (!user.emailVerified) await deliverToken(user.id, user.email, 'verify');
     return { ok: true };
   });
   app.post('/api/auth/forgot-password', authLimit, async (req) => {
     const { email } = emailSchema.parse(req.body);
+    if (!(await consumeAuthBudget('reset', email, 5, 60))) return { ok: true };
     const [user] = await db.select().from(users).where(eq(users.email, email));
     if (user) {
       try {
@@ -322,6 +334,7 @@ export async function buildApp() {
   registerLearning(app, chess.actorFrom);
   const cleanup = setInterval(() => {
     void Promise.all([
+      pool.query("DELETE FROM auth_throttle WHERE started_at<now()-interval '1 day'"),
       db.delete(sessions).where(lt(sessions.expiresAt, new Date())),
       db.delete(authTokens).where(lt(authTokens.expiresAt, new Date())),
     ]).catch(() => app.log.error('Auth cleanup failed'));

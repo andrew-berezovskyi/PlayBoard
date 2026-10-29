@@ -1,5 +1,6 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
+import { resolve } from 'node:path';
 export default defineConfig({
   root: 'apps/web',
   plugins: [react()],
@@ -9,6 +10,10 @@ export default defineConfig({
     include: ['lucide-react', '@radix-ui/react-select', '@radix-ui/react-dropdown-menu'],
   },
   server: {
+    fs: {
+      allow: [resolve('apps/web'), resolve('packages'), resolve('node_modules')],
+      deny: ['.env', '.env.*', '**/*.{pem,key,p12,dump}', '**/.git/**', '**/apps/server/**'],
+    },
     port: 5173,
     strictPort: true,
     proxy: {
@@ -16,5 +21,5 @@ export default defineConfig({
       '/socket.io': { target: 'http://127.0.0.1:3001', ws: true, changeOrigin: false },
     },
   },
-  build: { outDir: '../../dist/web', emptyOutDir: true },
+  build: { sourcemap: false, outDir: '../../dist/web', emptyOutDir: true },
 });

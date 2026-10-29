@@ -1,3 +1,6 @@
+import { updateMetadata } from './metadata';
+import { useAppearance } from './Appearance';
+import { PlayerAvatar } from './identity';
 import { ActionMenu, MenuItem, MenuLabel, MenuSeparator } from './ui';
 import { lazy, Suspense, useEffect, useState, Component, type ReactNode } from 'react';
 import { Link, NavLink, Route, Routes, useLocation } from 'react-router-dom';
@@ -53,6 +56,7 @@ export default function App() {
   const location = useLocation();
   const [menu, setMenu] = useState(false),
     [online, setOnline] = useState(navigator.onLine);
+  const { profile: appearanceProfile } = useAppearance();
   const [compact, setCompact] = useState(() => {
     try {
       return localStorage.getItem('playboard-compact-sidebar') === '1';
@@ -109,6 +113,7 @@ export default function App() {
                         ? 'auth.register'
                         : 'nav.home';
     document.title = `Playboard · ${t(title)}`;
+    updateMetadata(path, i18n.language);
   }, [location.pathname, t]);
   useEffect(() => {
     if (!menu) return;
@@ -211,7 +216,15 @@ export default function App() {
               onClick={() => setMenu(false)}
             >
               <span className="sidebar-avatar" aria-hidden="true">
-                {user ? user.username.slice(0, 1).toUpperCase() : <Icon name="user" />}
+                {user ? (
+                  <PlayerAvatar
+                    key={appearanceProfile?.avatarUrl}
+                    name={user.username}
+                    url={appearanceProfile?.avatarUrl}
+                  />
+                ) : (
+                  <Icon name="user" />
+                )}
               </span>
               <span className="sidebar-label">
                 <strong>{user?.username ?? t('polish.guest')}</strong>
