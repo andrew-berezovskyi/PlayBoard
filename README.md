@@ -1,120 +1,78 @@
 # Playboard
 
-[English](README.md) · [Українська](README.uk.md)
+[![Quality checks](https://github.com/andrew-berezovskyi/playboard/actions/workflows/check.yml/badge.svg?branch=main)](https://github.com/andrew-berezovskyi/playboard/actions/workflows/check.yml)
 
-[Manual quality checks](https://github.com/andrew-berezovskyi/playboard/actions/workflows/check.yml)
+**Three strategy games. One place to play, learn and improve.**
 
-A responsive strategy game platform with **Chess**, **Draughts-64**, and **Wayline**, an original card-driven tactical game. Built with a real Node.js server and PostgreSQL, with Ukrainian and English interfaces, locally hosted Fixel fonts, and a minimal dark/light design.
+[Play online](https://playboard-rc19.onrender.com/) · [Українською](README.uk.md) · [Documentation](docs/ARCHITECTURE.md)
 
-**Live beta: [playboard-rc19.onrender.com](https://playboard-rc19.onrender.com).** Hosted on Render Free with Neon PostgreSQL and Brevo email. The first visit after inactivity can take about a minute while the server wakes up. Remaining release requirements are listed below; this repository does not claim full FIDE/IDF tournament certification.
+Playboard brings Chess, Draughts-64 and Wayline—an original game with movement cards—into a responsive Ukrainian and English interface. Start as a guest, challenge a friend or practice with a bot, then create an account to keep your progress across devices.
 
-## Features
+## Play your way
 
-- A responsive Home dashboard with quick game/time selection, real lesson positions, bot play, daily challenges, game history and personal progress.
-- Three independent engines with server-validated moves, three bot difficulties in workers, private invitations, human matchmaking, casual/ranked games and server clocks.
-- Reconnection and persisted match state, mutually accepted rematches, move history/replay, chess PGN/FEN and JSON exports for the other games.
-- Automatic guests, registration, email confirmation/reset, Argon2id passwords, HttpOnly sessions, profile editing/privacy and account deletion. Guest rooms transfer when creating a new account.
-- 24 fundamentals arranged into three step-by-step courses plus 26 tactical scenarios: objective-based validation, equivalent solutions, opponent replies, three hint levels, replayable explanations and saved account progress. Daily challenges and guided bot games remain available. Competitive games do not expose these hints.
-- Separate Glicko-2 pools and rating histories; XP, levels, monthly leagues, timezone-aware streaks, activity calendars and achievements.
-- Friends, blocks, consent-based online status, invitations, notifications and shared match history.
-- Responsive Grid/Flex layouts and explicit media queries, touch/drag/keyboard controls, board/piece styles, card grids, capture effects, sound preferences and reduced motion.
-- Same-browser account linking and repeat-pair reward limits. These reduce farming but do not detect every alternate account or engine-assisted player.
-- A dedicated Play hub, collapsible sidebar and tabbed player profiles with ratings, activity, friends and achievements. The logo opens Home.
-- Up to **10 saved finished games per account**, available across devices. Unsaved full replays expire after 90 days; ratings, XP and compact result summaries remain.
+- **Play:** private invitations, matchmaking, ranked and casual games, server clocks, reconnection and replays. Three bot levels use bounded server-side search; stronger levels look further ahead, with tactical exchange analysis in chess and draughts.
+- **Learn:** guided courses, tactical exercises, hints, daily challenges and practice games.
+- **Progress:** separate ratings, XP, achievements, streaks and friends. Bookmark up to 10 finished games; unsaved full replays expire after 90 days.
+- **Personalize:** six board palettes, piece styles, backgrounds, glass surfaces, sound and motion controls. Upload an avatar and choose an optional country flag.
+- **Stay focused:** a collapsible sidebar holds navigation and account controls. Language and theme controls appear in the expanded menu; the brand opens Home.
 
-- Verified accounts can upload bounded, server-reencoded avatars and a private background. Optional country flags appear in profiles and games.
-- Six board palettes, visual background presets, glass surfaces, interface spacing, move methods, coordinates and animation controls with live preview. Profile history expands on demand.
-- Durable account-aware auth budgets, owned-session listing/revocation and single-use recovery; public HTML/SEO metadata, sitemap and robots directives.
+Designed for phones and desktops with CSS Grid/Flex, media queries, touch and keyboard controls, locally hosted Fixel, and light/dark themes.
 
-## Stack and structure
+## Under the hood
 
-React 19, TypeScript, Vite, React Router, i18next; CSS Grid/Flex/media queries. Fastify, Socket.IO, Zod, Drizzle, PostgreSQL, Argon2id. Sharp handles server-side photo decoding. Vitest, Playwright and axe.
+React · TypeScript · Vite · Fastify · Socket.IO · PostgreSQL
 
-- `apps/web` — pages, board interfaces, localization and styles.
-- `apps/server` — authentication, matches, worker bots, learning, progress and SQL migrations.
-- `packages/games` — independent rule engines, legal actions and replay.
-- `packages/shared` — contracts, lessons/courses and Glicko-2.
-- `scripts` — database setup, migration, seed, backup/restore, maintenance and publication scanning.
-- `tests` — unit, real-database integration and browser scenarios.
+- `apps/web` — browser interface, localization and styles.
+- `apps/server` — authentication, authorization, matches, bot workers and migrations.
+- `packages/games` — shared game rules; the server validates every move.
+- `packages/shared` — contracts, learning content and ratings.
+- `tests` — unit, database integration and browser checks.
 
-## Local setup on Windows
+Database credentials and email keys belong only on the server. Sessions use HttpOnly cookies; passwords use Argon2id. Photo uploads are size-limited, decoded and re-encoded by the server. Build checks reject server credential markers and source maps in browser output. See [security](docs/SECURITY.md) for controls and limitations.
 
-Install Node.js 24 LTS. In PowerShell:
+## Run locally
+
+Requires Node.js 24 and PostgreSQL. On Windows:
 
 ```powershell
 npm ci
 Copy-Item .env.example .env
+npm run db:local
 ```
 
-Choose one database option: `docker compose up -d` with Docker Desktop, or `npm run db:local` for embedded PostgreSQL. Keep the embedded database terminal open. In another terminal:
+Keep the database terminal open. In another terminal:
 
 ```powershell
 npm run db:migrate
-npm run db:seed  # optional local demo account
 npm run dev
 ```
 
-Open [localhost:5173](http://localhost:5173). API: port 3001; PostgreSQL: port 54329. Seed is restricted to local development and never runs automatically.
+Open [localhost:5173](http://localhost:5173). Alternatively, use `docker compose up -d` for the local database. Development email is written to ignored `.local/mail` files. Configuration is documented in [.env.example](.env.example); never place secrets in `VITE_*` variables.
 
-Emails are written to ignored `.local/mail` files by default. Open the verification/reset link from the latest file. For Mailpit use `MAIL_TRANSPORT=smtp` and open [localhost:8025](http://localhost:8025). This local delivery is separate from production email.
+## Automated quality checks
 
-Environment variables are documented in [.env.example](.env.example). `DATABASE_URL` is server-only. `WEB_ORIGIN` sets email links; `ALLOWED_ORIGINS` accepts exact origins. Production requires HTTPS, private database credentials and authenticated SMTP or Brevo HTTPS email. Never put secrets into `VITE_*` variables.
+GitHub Actions runs on pushes to `main` and pull requests. Documentation-only changes skip CI. New commits cancel outdated runs on the same branch to reduce unnecessary usage.
 
-### Multiplayer and phone testing
+Each automatic run checks for secrets, applies migrations to disposable PostgreSQL, runs TypeScript, ESLint, unit/integration tests and the production build, then checks Home at 320–1920 px across both languages, themes and account states, including automated accessibility checks. Failures retain browser diagnostics for seven days.
 
-Create a private room and open its invitation in another browser profile or incognito window. Each profile has its own player identity. For a phone on the same Wi-Fi, add Vite's exact Network URL to `ALLOWED_ORIGINS` and restart the API. The frontend proxies requests to the PC, so the phone does not connect to its own localhost. Allow access only on a private network; do not forward development ports to the internet.
-
-## Checks and database operations
+To run all browser scenarios, choose **Actions → Quality checks → Run workflow → Full browser suite**. Locally:
 
 ```powershell
 npm run check
 npx playwright install chromium firefox webkit
 npm run test:e2e
-npm run licenses
-npm run db:maintenance                 # dry run
-npm run db:maintenance -- --apply       # apply bounded retention cleanup
 ```
 
-**GitHub Actions runs manually only**: open Actions → Quality checks → Run workflow. Pushes and pull requests do not start tests. Local checks remain available before publishing.
+The badge reports the latest workflow result. It is not a live uptime monitor or a guarantee that every possible bug has been eliminated. Tests use local fixtures and an isolated database, never production credentials or player data.
 
-Integration tests use a separate `plyvra_test` database. Browser tests create local fixtures. The suite runs sequentially and waits between groups to respect production rate limits.
+## Hosting and project status
 
-For backup/restore, install PostgreSQL clients of a compatible major version and set `PG_BIN` to their bin directory if they are not on PATH:
+[Live beta](https://playboard-rc19.onrender.com/) runs on Render Free with Neon PostgreSQL and Brevo email. The server can take about a minute to wake after inactivity. Free quotas limit capacity and availability.
 
-```powershell
-npm run db:backup
-npm run db:verify-backup
-npm run db:restore -- --file=.local/backups/example.dump --confirm-overwrite
-```
+The project remains a beta: rare chess dead positions, tournament-specific draughts exceptions, long-term Wayline balance, advanced abuse prevention and physical-device accessibility reviews remain areas for improvement. Bots have no certified Elo rating. MFA, OAuth, chat, PWA and Stockfish are not implemented. Operational backup scheduling and proxy/client-IP validation require ongoing attention.
 
-**Restore replaces the configured database contents.** Verification creates and removes its own isolated local test database. Dumps, credentials and mail are ignored by Git. Store backups securely and test recovery before any public launch.
+## Further reading
 
-`npm run build` creates `dist/web` and `dist/server`. With `SERVE_WEB=true`, `npm start` serves the frontend, API and Socket.IO from one origin; otherwise it starts the API only. [Render deployment](docs/DEPLOYMENT.md) covers Neon, HTTPS email delivery and provider quotas.
+[Architecture](docs/ARCHITECTURE.md) · [Game rules](docs/GAME_RULES.md) · [API](docs/API.md) · [Database](docs/DATABASE.md) · [Deployment](docs/DEPLOYMENT.md) · [Security](docs/SECURITY.md) · [Licenses](docs/LICENSES.md)
 
-## Saved games and retention
-
-Use the bookmark beside a finished game in your history to save it. The Saved tab in your account holds up to 10 games; remove one to make room. A game saved by either participant keeps its replay until nobody saves it anymore, subject to the 90-day age rule. Saving does not make a private game public. Account deletion removes that account’s bookmarks.
-
-Full unsaved finished matches and their move events expire after 90 days; abandoned waiting rooms expire after 30 days. Cleanup runs in bounded batches on recent-history requests, at most hourly per server instance, and through the maintenance command. Active games and compact accounting records remain. This reduces replay storage; it is not an unlimited storage guarantee.
-
-## Interface
-
-![Play hub on desktop](docs/screenshots/play-desktop.png)
-
-![Player profile](docs/screenshots/profile-desktop.png)
-
-![Board and interface customization](docs/screenshots/settings-desktop.png)
-
-Screenshots show the running application with local demonstration data. Generated raster artwork is not shipped with the frontend.
-
-## Verification and remaining work
-
-Local verification: 113 unit/integration tests, TypeScript, ESLint and production builds pass. Browser checks cover all 24 course exercises and 26 tactical scenarios, three games, reconnects, keyboard/touch controls and 684 layout states across both languages and themes. The current Play/profile refinement also covers six profile tabs, three game choices and widths from 320 to 1920 px in both languages and themes, including automatic accessibility checks. Automated checks and browser emulation do not replace physical-device or manual accessibility audits.
-
-Remaining: arbitrary rare chess dead-position adjudication beyond the implemented material/pawn-wall proofs; the IDF immediate small-material draw exception (the documented online variant uses move counters); long-term Wayline balance, comprehensive abuse detection, physical iPhone/Android checks and manual accessibility review. HTTPS, verified database TLS and registration email delivery are checked on the live beta. Production proxy/client-IP validation, storage monitoring and operational backup scheduling remain open; password-reset inbox delivery still needs a separate check. Optional PWA, OAuth, chat and Stockfish are not implemented.
-
-## Documentation and licenses
-
-[Architecture](docs/ARCHITECTURE.md) · [Database](docs/DATABASE.md) · [API](docs/API.md) · [Rules](docs/GAME_RULES.md) · [Security](docs/SECURITY.md) · [Deployment](docs/DEPLOYMENT.md) · [Licenses](docs/LICENSES.md)
-
-Country flags use flag-icons under MIT, bundled in a local atlas. Fixel is distributed under SIL OFL; its license is retained. No Onitama publisher artwork is included. No project-wide license has been granted yet; dependency licenses remain applicable. The intended hosting budget is 0 USD within free quotas, not unlimited capacity or guaranteed uptime. There are no payments or automatic paid upgrades.
+Fixel is distributed under SIL OFL; flag-icons under MIT. Third-party notices are retained. No project-wide license has been granted; dependency licenses remain applicable.
