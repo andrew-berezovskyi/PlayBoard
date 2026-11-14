@@ -7,7 +7,7 @@ Generated from installed package manifests. Versions are fixed by package-lock.j
 - @fastify/cookie 11.1.3: MIT
 - @fastify/helmet 13.1.2: MIT
 - @fastify/rate-limit 11.2.1: MIT
-- @fastify/static 10.1.6: MIT
+- @fastify/static 10.1.11: MIT
 - @radix-ui/react-dropdown-menu 2.2.0: MIT
 - @radix-ui/react-select 2.4.0: MIT
 - argon2 0.45.1: MIT
