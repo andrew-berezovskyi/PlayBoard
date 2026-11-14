@@ -182,27 +182,7 @@ export default function Home() {
 
   return (
     <div className="home-hub">
-      <header className="home-identity">
-        <Link className="home-player" to="/account" aria-label={t('homeHub.profile')}>
-          <span className={`home-avatar avatar-${profile?.avatar ?? 'navy'}`} aria-hidden="true">
-            {user ? (
-              (profile?.displayName || user.username).slice(0, 1).toUpperCase()
-            ) : (
-              <Icon name="user" />
-            )}
-          </span>
-          <div>
-            <h1>{user ? profile?.displayName || user.username : t('homeHub.title')}</h1>
-            <span>{user ? `@${user.username}` : t('homeHub.guest')}</span>
-          </div>
-        </Link>
-        {profile && (
-          <div className="home-streak">
-            <StatBadges streak={profile.streak} />
-            <span>{t('homeHub.streak')}</span>
-          </div>
-        )}
-      </header>
+      <h1 className="sr-only">{t('homeHub.title')}</h1>
       <div className="home-game-switch" role="group" aria-label={t('homeHub.chooseGame')}>
         {games.map((id) => (
           <button key={id} aria-pressed={id === game} onClick={() => selectGame(id)}>

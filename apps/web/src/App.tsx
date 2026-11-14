@@ -1,7 +1,6 @@
 import { updateMetadata } from './metadata';
 import { useAppearance } from './Appearance';
 import { PlayerAvatar } from './identity';
-import { ActionMenu, MenuItem, MenuLabel, MenuSeparator } from './ui';
 import { lazy, Suspense, useEffect, useState, Component, type ReactNode } from 'react';
 import { Link, NavLink, Route, Routes, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
@@ -208,6 +207,35 @@ export default function App() {
             </NavLink>
           </nav>
           <div className="sidebar-footer">
+            <div className="sidebar-preferences">
+              {' '}
+              <button
+                className="language-button"
+                aria-label={i18n.language === 'uk' ? 'Switch to English' : 'Switch to Ukrainian'}
+                title={i18n.language === 'uk' ? 'Switch to English' : 'Switch to Ukrainian'}
+                onClick={() => void i18n.changeLanguage(i18n.language === 'uk' ? 'en' : 'uk')}
+              >
+                <span key={i18n.language} className="flag-transition">
+                  <CountryFlag language={i18n.language} />
+                </span>
+              </button>
+              <button
+                className="icon-button"
+                aria-label={t('nav.theme')}
+                onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
+              >
+                <Icon name={theme === 'dark' ? 'sun' : 'moon'} />
+              </button>
+              {user && (
+                <Link
+                  className="icon-button"
+                  aria-label={t('product.notifications')}
+                  to="/notifications"
+                >
+                  <Icon name="bell" />
+                </Link>
+              )}
+            </div>
             <NavLink
               className="sidebar-account"
               to="/account"
@@ -287,89 +315,15 @@ export default function App() {
           />
         )}
         <div className="main-shell">
-          <header className="topbar">
-            <button
-              className="icon-button mobile-menu"
-              onClick={() => setMenu(!menu)}
-              aria-expanded={menu}
-              aria-controls="site-navigation"
-              aria-label={t(menu ? 'nav.close' : 'nav.menu')}
-            >
-              <Icon name={menu ? 'close' : 'menu'} />
-            </button>
-            <div className="topbar-actions">
-              <button
-                className="language-button"
-                aria-label={i18n.language === 'uk' ? 'Switch to English' : 'Switch to Ukrainian'}
-                title={i18n.language === 'uk' ? 'Switch to English' : 'Switch to Ukrainian'}
-                onClick={() => void i18n.changeLanguage(i18n.language === 'uk' ? 'en' : 'uk')}
-              >
-                <span key={i18n.language} className="flag-transition">
-                  <CountryFlag language={i18n.language} />
-                </span>
-              </button>
-              <button
-                className="icon-button"
-                aria-label={t('nav.theme')}
-                onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
-              >
-                <Icon name={theme === 'dark' ? 'sun' : 'moon'} />
-              </button>
-              {user && (
-                <Link
-                  className="icon-button"
-                  aria-label={t('product.notifications')}
-                  to="/notifications"
-                >
-                  <Icon name="bell" />
-                </Link>
-              )}
-              <ActionMenu
-                label={t('product.profileMenu')}
-                trigger={
-                  <button className="profile-trigger" aria-label={t('product.profileMenu')}>
-                    {user ? user.username.slice(0, 1).toUpperCase() : <Icon name="user" />}
-                  </button>
-                }
-              >
-                <MenuLabel className="menu-caption">{user?.username ?? t('chess.guest')}</MenuLabel>
-                <MenuSeparator className="menu-separator" />
-                <MenuItem asChild className="menu-item">
-                  <Link to="/account">
-                    <Icon name="user" />
-                    {t('nav.account')}
-                  </Link>
-                </MenuItem>
-                <MenuItem asChild className="menu-item">
-                  <Link to="/settings">
-                    <Icon name="settings" />
-                    {t('product.settings')}
-                  </Link>
-                </MenuItem>
-                {user && (
-                  <MenuItem asChild className="menu-item">
-                    <Link to="/notifications">
-                      <Icon name="bell" />
-                      {t('product.notifications')}
-                    </Link>
-                  </MenuItem>
-                )}
-                {!user && (
-                  <MenuItem asChild className="menu-item">
-                    <Link to="/register">
-                      <Icon name="invite" />
-                      {t('auth.register')}
-                    </Link>
-                  </MenuItem>
-                )}
-              </ActionMenu>
-              {!user && (
-                <Link className="button compact" to="/login">
-                  {t('nav.login')}
-                </Link>
-              )}
-            </div>
-          </header>
+          <button
+            className="icon-button mobile-menu"
+            onClick={() => setMenu(!menu)}
+            aria-expanded={menu}
+            aria-controls="site-navigation"
+            aria-label={t(menu ? 'nav.close' : 'nav.menu')}
+          >
+            <Icon name={menu ? 'close' : 'menu'} />
+          </button>
           {!online && (
             <p className="offline-banner" role="status">
               {t('common.offline')}

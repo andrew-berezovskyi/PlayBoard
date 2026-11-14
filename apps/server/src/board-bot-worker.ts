@@ -12,8 +12,8 @@ const { game, state, difficulty } = workerData as {
   difficulty: string;
 };
 const end =
-    Date.now() + (difficulty === 'advanced' ? 1200 : difficulty === 'intermediate' ? 400 : 80),
-  maxDepth = difficulty === 'advanced' ? 5 : difficulty === 'intermediate' ? 3 : 1;
+    Date.now() + (difficulty === 'advanced' ? 2200 : difficulty === 'intermediate' ? 650 : 80),
+  maxDepth = difficulty === 'advanced' ? 8 : difficulty === 'intermediate' ? 4 : 1;
 function evaluate(s: BoardState) {
   const side = s.turn === 'w' ? 1 : -1;
   let value = 0;
@@ -32,7 +32,7 @@ function evaluate(s: BoardState) {
   if ('relay' in s) value += (s.relay.w - s.relay.b) * 200;
   return value * side;
 }
-function search(s: BoardState, depth: number, alpha: number, beta: number): number {
+function search(s: BoardState, depth: number, alpha: number, beta: number, extension = 0): number {
   if (Date.now() > end) throw new Error('BUDGET');
   const outcome = boardOutcome(game, s);
   if (outcome)
@@ -41,10 +41,27 @@ function search(s: BoardState, depth: number, alpha: number, beta: number): numb
       : outcome.winner === (s.turn === 'w' ? 'first' : 'second')
         ? 100000 + depth
         : -100000 - depth;
-  if (!depth) return evaluate(s);
+  if (!depth) {
+    if (game !== 'checkers' || difficulty === 'beginner' || extension >= 6) return evaluate(s);
+    const count = s.board.filter(Boolean).length;
+    const captures = boardActions(game, s)
+      .map((a) => applyBoard(game, s, a))
+      .filter((child) => child.board.filter(Boolean).length < count);
+    if (!captures.length) return evaluate(s);
+    let best = -Infinity;
+    for (const child of captures) {
+      const value = -search(child, 0, -beta, -alpha, extension + 1);
+      best = Math.max(best, value);
+      alpha = Math.max(alpha, value);
+      if (alpha >= beta) break;
+    }
+    return best;
+  }
   let best = -Infinity;
-  for (const action of boardActions(game, s)) {
-    const value = -search(applyBoard(game, s, action), depth - 1, -beta, -alpha);
+  const children = boardActions(game, s).map((action) => applyBoard(game, s, action));
+  children.sort((a, b) => evaluate(a) - evaluate(b));
+  for (const child of children) {
+    const value = -search(child, depth - 1, -beta, -alpha);
     best = Math.max(best, value);
     alpha = Math.max(alpha, value);
     if (alpha >= beta) break;
@@ -65,6 +82,7 @@ for (let depth = 1; depth <= maxDepth; depth++) {
       }
     }
     best = candidate;
+    actions.sort((a, b) => Number(b === best) - Number(a === best));
   } catch {
     break;
   }
