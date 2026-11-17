@@ -26,6 +26,10 @@ For the storefront alone, run `npm install` and `npm run dev:web`, then open [lo
 
 ![Playboard Shop catalog](docs/screenshots/shop-desktop.png)
 
+Signed-in shoppers can track their orders. Authorized staff can update order statuses. [Shop operations and photo credits](docs/SHOP_OPERATIONS.md) · [Privacy policy](https://playboard-rc19.onrender.com/privacy)
+
+A separate **Texas Hold’em** section supports private, two-player fixed-limit tables with virtual chips. A table can be reopened using the same browser identity while the server instance remains active. Inactive tables expire after an hour.
+
 ## Under the hood
 
 React · TypeScript · Vite · Fastify · Socket.IO · PostgreSQL
