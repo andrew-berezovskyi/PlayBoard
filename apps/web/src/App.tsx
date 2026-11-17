@@ -9,6 +9,7 @@ import { useSession } from './session';
 import { CountryFlag } from './CountryFlag';
 import i18n from './i18n';
 import Home from './pages/Home';
+const Shop = lazy(() => import('./pages/Shop'));
 const Games = lazy(() => import('./pages/Games'));
 
 const NotFound = lazy(() => import('./pages/Games').then((m) => ({ default: m.NotFound })));
@@ -53,6 +54,7 @@ export default function App() {
   const { t } = useTranslation();
   const { user } = useSession();
   const location = useLocation();
+  const shopLabel = i18n.language === 'uk' ? 'Магазин' : 'Shop';
   const [menu, setMenu] = useState(false),
     [online, setOnline] = useState(navigator.onLine);
   const { profile: appearanceProfile } = useAppearance();
@@ -111,9 +113,9 @@ export default function App() {
                       : path === '/register'
                         ? 'auth.register'
                         : 'nav.home';
-    document.title = `Playboard · ${t(title)}`;
+    document.title = `Playboard · ${path === '/shop' ? shopLabel : t(title)}`;
     updateMetadata(path, i18n.language);
-  }, [location.pathname, t]);
+  }, [location.pathname, t, shopLabel]);
   useEffect(() => {
     if (!menu) return;
     const close = (e: KeyboardEvent) => {
@@ -186,6 +188,15 @@ export default function App() {
             >
               <Icon name="learn" />
               <span className="sidebar-label">{t('product.learn')}</span>
+            </NavLink>
+            <NavLink
+              to="/shop"
+              onClick={() => setMenu(false)}
+              title={shopLabel}
+              aria-label={shopLabel}
+            >
+              <Icon name="shop" />
+              <span className="sidebar-label">{shopLabel}</span>
             </NavLink>
             <NavLink
               to="/leaderboards"
@@ -340,6 +351,7 @@ export default function App() {
               <Routes>
                 <Route path="/" element={<Home />} />
                 <Route path="/games" element={<Games />} />
+                <Route path="/shop" element={<Shop />} />
 
                 <Route path="/games/chess" element={<ChessLobby />} />
                 <Route path="/games/:gameId" element={<BoardLobby key={location.pathname} />} />

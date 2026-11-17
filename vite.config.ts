@@ -1,9 +1,10 @@
 import { defineConfig } from 'vite';
+import vue from '@vitejs/plugin-vue';
 import react from '@vitejs/plugin-react';
 import { resolve } from 'node:path';
 export default defineConfig({
   root: 'apps/web',
-  plugins: [react()],
+  plugins: [react(), vue()],
   // Prebundle icon and primitive barrels to avoid thousands of module requests
   // in local browsers; production still tree-shakes the individual icon imports.
   optimizeDeps: {

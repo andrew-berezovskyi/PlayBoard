@@ -14,7 +14,9 @@ export function updateMetadata(path: string, language: string) {
   const description = page
     ? language === 'uk'
       ? page.description
-      : 'Play Chess, Checkers and Wayline on Playboard. Challenge a friend, play a bot, learn with interactive lessons and save your favourite games.'
+      : path === '/shop'
+        ? 'Explore Playboard game sets, boards and accessories in the demo shop.'
+        : 'Play Chess, Checkers and Wayline on Playboard. Challenge a friend, play a bot, learn with interactive lessons and save your favourite games.'
     : language === 'uk'
       ? 'Особистий простір гравця Playboard.'
       : 'Your personal Playboard space.';

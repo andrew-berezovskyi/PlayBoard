@@ -4,6 +4,11 @@ export const publicPages: Record<string, { title: string; description: string }>
     description:
       'Грай у шахи, шашки-64 та Wayline безкоштовно. Запроси друга, обери бота або знайди суперника. Навчайся, зберігай улюблені партії та відстежуй власний прогрес.',
   },
+  '/shop': {
+    title: 'Магазин Playboard',
+    description:
+      'Демонстраційний каталог наборів для шахів, шашок і Wayline, дошок та ігрових аксесуарів.',
+  },
   '/games': {
     title: 'Грати онлайн — Playboard',
     description:
