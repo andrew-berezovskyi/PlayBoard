@@ -110,12 +110,12 @@ test('catalog actions, consistent preview surfaces and mobile promotion modal', 
 }) => {
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto('/games');
-  await expect(page.locator('.game-card')).toHaveCount(3);
+  await expect(page.locator('.game-card')).toHaveCount(4);
   const backgrounds = await page
-    .locator('.card-art-link')
+    .locator('.card-art-link:not(.poker-art)')
     .evaluateAll((nodes) => nodes.map((node) => getComputedStyle(node).backgroundColor));
   expect(new Set(backgrounds).size).toBe(1);
-  for (const [index, game] of ['chess', 'checkers', 'wayline'].entries()) {
+  for (const [index, game] of ['chess', 'checkers', 'wayline', 'poker'].entries()) {
     const card = page.locator('.game-card').nth(index);
     await expect(card.getByRole('link', { name: 'Грати', exact: true })).toHaveAttribute(
       'href',
@@ -123,7 +123,7 @@ test('catalog actions, consistent preview surfaces and mobile promotion modal', 
     );
     await expect(card.getByRole('link', { name: 'Навчитися грати', exact: true })).toHaveAttribute(
       'href',
-      `/learn/${game}/course`,
+      game === 'poker' ? '/learn/poker' : `/learn/${game}/course`,
     );
   }
   await page.goto('/learn/chess/chess-promotion');

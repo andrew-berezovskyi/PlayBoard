@@ -39,7 +39,7 @@ import {
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { brand, gameCatalog, type GameId } from '../../../packages/shared/src/contracts';
+import { brand, type GameId } from '../../../packages/shared/src/contracts';
 import { ChessPiece } from './ChessPiece';
 import type { PieceSymbol } from 'chess.js';
 export function Logo() {
@@ -137,25 +137,28 @@ export function BoardArt({ game, large = false }: { game: GameId; large?: boolea
     </div>
   );
 }
-export function GameCard({ game }: { game: (typeof gameCatalog)[number] }) {
+export function GameCard({ game }: { game: GameId | 'poker' }) {
   const { t } = useTranslation();
+  const label = t(`games.${game}`);
+  const play = `/games/${game}`;
+  const learn = game === 'poker' ? '/learn/poker' : `/learn/${game}/course`;
   return (
-    <article className={`game-card card-${game.id}`}>
+    <article className={`game-card card-${game}`}>
       <Link
-        className="card-art-link"
-        to={`/games/${game.id}`}
-        aria-label={`${t(`games.${game.id}`)} — ${t('common.details')}`}
+        className={game === 'poker' ? 'card-art-link poker-art' : 'card-art-link'}
+        to={play}
+        aria-label={`${label} — ${t('common.details')}`}
       >
-        <BoardArt game={game.id} />
+        {game === 'poker' ? <Icon name="poker" /> : <BoardArt game={game} />}
       </Link>
       <div className="card-body">
-        <h2>{t(`games.${game.id}`)}</h2>
+        <h2>{label}</h2>
         <div className="game-card-actions">
-          <Link className="button primary" to={`/games/${game.id}`}>
+          <Link className="button primary" to={play}>
             <Icon name="play" />
             {t('product.play')}
           </Link>
-          <Link className="button secondary" to={`/learn/${game.id}/course`}>
+          <Link className="button secondary" to={learn}>
             <Icon name="learn" />
             {t('polish.learn')}
           </Link>

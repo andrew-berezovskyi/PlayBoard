@@ -119,24 +119,9 @@ export default function Games() {
         </div>
         <div className="game-grid">
           {games.map((game) => (
-            <GameCard key={game.id} game={game} />
+            <GameCard key={game.id} game={game.id} />
           ))}
-          {showPoker && (
-            <article className="game-card">
-              <Link className="card-art-link poker-art" to="/games/poker">
-                <Icon name="poker" />
-              </Link>
-              <div className="card-body">
-                <h2>{t('games.poker')}</h2>
-                <Link className="button primary" to="/games/poker">
-                  {t('product.play')}
-                </Link>
-                <Link className="button secondary" to="/learn/poker">
-                  {t('product.learn')}
-                </Link>
-              </div>
-            </article>
-          )}
+          {showPoker && <GameCard game="poker" />}
         </div>
         {!games.length && !showPoker && <p className="notice">{t('games.none')}</p>}
       </section>

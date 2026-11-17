@@ -239,12 +239,15 @@
   border-radius: 11px;
   margin-bottom: 20px;
 }
-.play-game-picker button {
+.play-game-picker button,
+.play-game-picker .button {
   flex: 1;
   min-width: 0;
   min-height: 44px;
   padding: 8px 4px;
   font-size: 0.82rem;
+}
+.play-game-picker button {
   border: 0;
   border-radius: 8px;
   color: var(--muted);
