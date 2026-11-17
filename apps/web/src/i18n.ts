@@ -64,6 +64,7 @@ const en = {
     principle3Text: 'Chess first. Then checkers and a new tactical challenge.',
   },
   games: {
+    poker: 'Texas Hold’em',
     title: 'A game for every mind.',
     intro:
       'Familiar classics and fresh challenges. Choose a game to see its rules and development stage.',
@@ -225,6 +226,7 @@ const uk = {
     principle3Text: 'Спочатку шахи. Далі шашки та новий тактичний виклик.',
   },
   games: {
+    poker: 'Texas Hold’em',
     title: 'Гра для кожного розуму.',
     intro: 'Знайома класика та нові виклики. Обери гру, щоб переглянути правила й етап розробки.',
     count: '{{count}} гра',

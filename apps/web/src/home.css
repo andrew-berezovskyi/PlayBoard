@@ -52,6 +52,7 @@
 }
 .home-game-switch {
   display: flex;
+  flex-wrap: wrap;
   gap: 6px;
   padding: 5px;
   width: fit-content;
@@ -577,7 +578,7 @@
     width: 100%;
   }
   .home-game-switch button {
-    flex: 1;
+    flex: 1 1 40%;
     padding-inline: 8px;
     font-size: 0.85rem;
   }

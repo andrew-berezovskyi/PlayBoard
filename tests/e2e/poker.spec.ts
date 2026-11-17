@@ -23,7 +23,16 @@ test('two browsers join a private poker table and finish a hand on mobile', asyn
     await host.getByRole('button', { name: 'Скинути', exact: true }).click({ timeout: 10000 });
     await expect(friend.getByText('Ти виграв(-ла) роздачу')).toBeVisible({ timeout: 10000 });
     await expect(friend.locator('.poker-card.card-back')).toHaveCount(2);
-    await friend.reload();
+    const tableCode = new URL(friend.url()).pathname.split('/').at(-1);
+    const history = await friend.request.get('/api/platform/recent');
+    expect(history.ok()).toBe(true);
+    expect((await history.json()).matches).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ id: tableCode, game: 'poker', move_count: 1 }),
+      ]),
+    );
+    await friend.goto('/games/poker');
+    await friend.getByRole('button', { name: 'Повернутися до столу' }).click();
     await expect(friend.getByRole('button', { name: 'Наступна роздача' })).toBeVisible();
   } finally {
     await Promise.all([desktop.close(), phone.close()]);

@@ -8,19 +8,30 @@ export const savedMatchLimit = 10;
 export async function recentMatches(actor: Actor, savedOnly = false) {
   return (
     await pool.query(
-      `SELECT m.id,'chess' game,m.status,m.created_at,m.updated_at,m.result,m.time_control,m.difficulty,m.ranked,m.mode='bot' bot,p.side your_side,
+      `SELECT m.id::text,'chess' game,m.status,m.created_at,m.updated_at,m.result,m.time_control,m.difficulty,m.ranked,m.mode='bot' bot,p.side your_side,
       (SELECT display_name FROM chess_participants WHERE match_id=m.id AND side<>p.side) opponent,
       jsonb_array_length(m.state->'moves') move_count, s.match_id IS NOT NULL saved
     FROM chess_matches m JOIN chess_participants p ON p.match_id=m.id
     LEFT JOIN saved_matches s ON s.match_id=m.id AND s.user_id=$2
     WHERE p.identity=$1 AND (NOT $3 OR s.match_id IS NOT NULL)
     UNION ALL
-    SELECT m.id,m.game,m.status,m.created_at,m.updated_at,m.result,m.time_control,m.difficulty,m.ranked,m.mode='bot' bot,p.side your_side,
+    SELECT m.id::text,m.game,m.status,m.created_at,m.updated_at,m.result,m.time_control,m.difficulty,m.ranked,m.mode='bot' bot,p.side your_side,
       (SELECT display_name FROM board_participants WHERE match_id=m.id AND side<>p.side) opponent,
       jsonb_array_length(m.state->'history') move_count, s.match_id IS NOT NULL saved
     FROM board_matches m JOIN board_participants p ON p.match_id=m.id
     LEFT JOIN saved_matches s ON s.match_id=m.id AND s.user_id=$2
     WHERE p.identity=$1 AND (NOT $3 OR s.match_id IS NOT NULL)
+    UNION ALL
+    SELECT code, 'poker', CASE WHEN guest_identity IS NULL THEN 'waiting'
+      WHEN room->'hand' ? 'winner' THEN 'finished' ELSE 'active' END,
+      created_at,updated_at,
+      CASE WHEN room->'hand' ? 'winner' THEN jsonb_build_object('reason','hand',
+        'winner',CASE room->'hand'->>'winner' WHEN '0' THEN 'first' WHEN '1' THEN 'second' END) END,
+      'none', NULL, false, false,
+      CASE WHEN host_identity=$1 THEN 'w' ELSE 'b' END,
+      room->'players'->(CASE WHEN host_identity=$1 THEN 1 ELSE 0 END)->>'name',
+      COALESCE((room->>'hands')::int,0), false
+    FROM poker_rooms WHERE NOT $3 AND (host_identity=$1 OR guest_identity=$1)
     ORDER BY updated_at DESC LIMIT 20`,
       [actor.identity, actor.userId, savedOnly],
     )

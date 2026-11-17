@@ -190,6 +190,10 @@ export default function Home() {
             {t(`games.${id}`)}
           </button>
         ))}
+        <button type="button" onClick={() => navigate('/games/poker')}>
+          <Icon name="poker" />
+          {t('games.poker')}
+        </button>
       </div>
       {(failed.length > 0 || startError) && (
         <div className="notice error home-error" role="alert">

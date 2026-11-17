@@ -9,6 +9,7 @@ import { useSession } from './session';
 import { CountryFlag } from './CountryFlag';
 import i18n from './i18n';
 import Home from './pages/Home';
+const PokerLearn = lazy(() => import('./pages/PokerLearn'));
 const Poker = lazy(() => import('./pages/Poker'));
 const Privacy = lazy(() => import('./pages/Privacy'));
 const ShopOrders = lazy(() => import('./pages/ShopOrders'));
@@ -130,7 +131,7 @@ export default function App() {
             ? uk
               ? 'Керування замовленнями'
               : 'Manage orders'
-            : path.startsWith('/poker')
+            : path.startsWith('/poker') || path === '/games/poker' || path === '/learn/poker'
               ? 'Texas Hold’em'
               : path === '/shop'
                 ? shopLabel
@@ -210,10 +211,6 @@ export default function App() {
             >
               <Icon name="learn" />
               <span className="sidebar-label">{t('product.learn')}</span>
-            </NavLink>
-            <NavLink to="/poker" onClick={() => setMenu(false)} title="Poker" aria-label="Poker">
-              <Icon name="poker" />
-              <span className="sidebar-label">{i18n.language === 'uk' ? 'Покер' : 'Poker'}</span>
             </NavLink>
             <NavLink
               to="/shop"
@@ -380,6 +377,8 @@ export default function App() {
                 <Route path="/shop" element={<Shop />} />
                 <Route path="/shop/orders" element={<ShopOrders key="orders" />} />
                 <Route path="/shop/manage" element={<ShopOrders key="manage" admin />} />
+                <Route path="/games/poker" element={<Poker key={location.pathname} />} />
+                <Route path="/learn/poker" element={<PokerLearn />} />
                 <Route path="/poker" element={<Poker key={location.pathname} />} />
                 <Route path="/poker/:code" element={<Poker key={location.pathname} />} />
                 <Route path="/privacy" element={<Privacy />} />

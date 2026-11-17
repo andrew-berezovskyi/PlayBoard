@@ -90,11 +90,13 @@ export function RecentGames({
                       <span className="match-icon">
                         <Icon
                           name={
-                            m.game === 'chess'
-                              ? 'chess'
-                              : m.game === 'checkers'
-                                ? 'games'
-                                : 'wayline'
+                            m.game === 'poker'
+                              ? 'poker'
+                              : m.game === 'chess'
+                                ? 'chess'
+                                : m.game === 'checkers'
+                                  ? 'games'
+                                  : 'wayline'
                           }
                         />
                       </span>
@@ -134,17 +136,22 @@ export function RecentGames({
                     </time>
                   </td>
                   <td>
-                    <Link className="button compact" to={`/play/${m.game}/${m.id}`}>
+                    <Link
+                      className="button compact"
+                      to={m.game === 'poker' ? '/poker/' + m.id : `/play/${m.game}/${m.id}`}
+                    >
                       {t(m.status === 'finished' ? 'polish.view' : 'polish.continue')}
                       <Icon name="arrow" />
                     </Link>
                   </td>
                   <td>
-                    <MatchSaveButton
-                      key={`${m.id}-${!!m.saved}`}
-                      match={m}
-                      onChange={onSavedChange}
-                    />
+                    {m.game !== 'poker' && (
+                      <MatchSaveButton
+                        key={`${m.id}-${!!m.saved}`}
+                        match={m}
+                        onChange={onSavedChange}
+                      />
+                    )}
                   </td>
                 </tr>
               );
@@ -161,7 +168,15 @@ export function RecentGames({
           <article className="match-row" key={m.id}>
             <span className="match-icon">
               <Icon
-                name={m.game === 'chess' ? 'chess' : m.game === 'checkers' ? 'games' : 'wayline'}
+                name={
+                  m.game === 'poker'
+                    ? 'poker'
+                    : m.game === 'chess'
+                      ? 'chess'
+                      : m.game === 'checkers'
+                        ? 'games'
+                        : 'wayline'
+                }
               />
             </span>
             <div className="match-summary">
@@ -190,11 +205,16 @@ export function RecentGames({
                 </time>
               </div>
             </div>
-            <Link className="button compact" to={`/play/${m.game}/${m.id}`}>
+            <Link
+              className="button compact"
+              to={m.game === 'poker' ? '/poker/' + m.id : `/play/${m.game}/${m.id}`}
+            >
               {t(m.status === 'finished' ? 'polish.view' : 'polish.continue')}
               <Icon name="arrow" />
             </Link>
-            <MatchSaveButton key={`${m.id}-${!!m.saved}`} match={m} onChange={onSavedChange} />
+            {m.game !== 'poker' && (
+              <MatchSaveButton key={`${m.id}-${!!m.saved}`} match={m} onChange={onSavedChange} />
+            )}
           </article>
         );
       })}

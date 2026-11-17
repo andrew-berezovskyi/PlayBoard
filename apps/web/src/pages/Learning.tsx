@@ -128,6 +128,14 @@ function LessonView({ lessonOverride, courseActions, onSolved }: LearningProps) 
                 </div>
               </Link>
             ))}
+            <Link className="game-card learn-game-card" to="/learn/poker">
+              <div className="card-art-link poker-art">
+                <Icon name="poker" />
+              </div>
+              <div className="card-body">
+                <h2>{t('games.poker')}</h2>
+              </div>
+            </Link>
           </div>
         ) : (
           <>

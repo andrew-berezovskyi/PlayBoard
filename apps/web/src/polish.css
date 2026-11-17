@@ -801,6 +801,17 @@ progress::-moz-progress-bar {
 .game-card .card-art-link {
   background: var(--chess-art);
 }
+.game-card .poker-art {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1.35;
+  color: var(--accent);
+  background: radial-gradient(ellipse at center, var(--selected), var(--surface));
+}
+.poker-art .ui-icon {
+  width: clamp(52px, 9vw, 112px);
+  height: auto;
+}
 .settings-card label:not(.check-label),
 main > label {
   display: grid;

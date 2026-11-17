@@ -32,7 +32,6 @@ const words = {
     invite: 'Посилання для друга',
     copy: 'Копіювати',
     copied: 'Скопійовано',
-    hint: 'Гра для двох на умовні фішки. Блайнди 5 / 10, фіксовані ставки 10 / 20.',
     bank: 'Банк',
     you: 'Ти',
     rival: 'Суперник',
@@ -58,7 +57,6 @@ const words = {
     invite: 'Invitation link',
     copy: 'Copy',
     copied: 'Copied',
-    hint: 'Two-player practice on virtual chips. Blinds 5 / 10, fixed bets 10 / 20.',
     bank: 'Pot',
     you: 'You',
     rival: 'Opponent',
@@ -108,6 +106,20 @@ export default function Poker() {
   const [error, setError] = useState('');
   const [copied, setCopied] = useState(false);
   const active = !!room;
+  const [resume, setResume] = useState<string | null>(null);
+  useEffect(() => {
+    if (code) return;
+    let current = true;
+    void ensurePlayer()
+      .then(() => api<{ code: string | null }>('/poker/resume'))
+      .then((result) => {
+        if (current) setResume(result.code);
+      })
+      .catch(() => {});
+    return () => {
+      current = false;
+    };
+  }, [code]);
   useEffect(() => {
     if (!code) return;
     let alive = true;
@@ -168,11 +180,15 @@ export default function Poker() {
   return (
     <section className="poker-page">
       <h1>Texas Hold’em</h1>
-      <p>{t.hint}</p>
       {error && (
         <p role="alert" className="notice error">
           {error === 'NOT_FOUND' ? t.expired : error === 'ROOM_FULL' ? t.full : t.fail}
         </p>
+      )}
+      {!code && resume && (
+        <button className="button secondary" onClick={() => navigate('/poker/' + resume)}>
+          {i18n.language === 'uk' ? 'Повернутися до столу' : 'Resume table'}
+        </button>
       )}
       {!code && (
         <button className="button primary" disabled={busy} onClick={() => void submit('create')}>

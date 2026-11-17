@@ -16,6 +16,9 @@ export default function Games() {
   const games = gameCatalog.filter((g) =>
     `${t(`games.${g.id}`)} ${g.id}`.toLowerCase().includes(search.toLowerCase()),
   );
+  const showPoker = ['texas hold’em', 'poker', 'покер'].some((name) =>
+    name.includes(search.trim().toLowerCase()),
+  );
   return (
     <>
       <div className="play-hub">
@@ -49,6 +52,10 @@ export default function Games() {
                 {t(`games.${game.id}`)}
               </button>
             ))}
+            <Link className="button secondary" to="/games/poker">
+              <Icon name="poker" />
+              {t('games.poker')}
+            </Link>
           </div>
           <div className="play-mode-links">
             {(
@@ -106,14 +113,32 @@ export default function Games() {
               placeholder={t('common.search')}
             />
           </label>
-          <span className="count">{t('games.count', { count: games.length })}</span>
+          <span className="count">
+            {t('games.count', { count: games.length + Number(showPoker) })}
+          </span>
         </div>
         <div className="game-grid">
           {games.map((game) => (
             <GameCard key={game.id} game={game} />
           ))}
+          {showPoker && (
+            <article className="game-card">
+              <Link className="card-art-link poker-art" to="/games/poker">
+                <Icon name="poker" />
+              </Link>
+              <div className="card-body">
+                <h2>{t('games.poker')}</h2>
+                <Link className="button primary" to="/games/poker">
+                  {t('product.play')}
+                </Link>
+                <Link className="button secondary" to="/learn/poker">
+                  {t('product.learn')}
+                </Link>
+              </div>
+            </article>
+          )}
         </div>
-        {!games.length && <p className="notice">{t('games.none')}</p>}
+        {!games.length && !showPoker && <p className="notice">{t('games.none')}</p>}
       </section>
     </>
   );
