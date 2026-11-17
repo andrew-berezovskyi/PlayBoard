@@ -96,14 +96,17 @@
 }
 .shop-photo {
   position: relative;
+  flex: none;
   aspect-ratio: 400 / 232;
-  background: #233748;
+  background: #162635;
 }
 .shop-photo > img:first-child {
+  position: absolute;
+  inset: 0;
   display: block;
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
 }
 .shop-photo-mark {
   position: absolute;
@@ -111,17 +114,6 @@
   right: 12px;
   width: 31px;
   height: 31px;
-}
-.shop-footer {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 16px;
-  margin-top: 28px;
-  color: var(--muted);
-  font-size: 0.85rem;
-}
-.shop-footer a:hover {
-  color: var(--accent);
 }
 .shop-head-actions {
   display: flex;

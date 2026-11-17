@@ -588,6 +588,9 @@ export default function Settings() {
           </Link>
         )}
       </section>
+      <Link className="text-link" to="/privacy">
+        {i18n.language === 'uk' ? 'Політика конфіденційності' : 'Privacy policy'}
+      </Link>
     </>
   );
 }

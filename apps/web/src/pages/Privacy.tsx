@@ -11,7 +11,7 @@ const uk = [
   ],
   [
     'Замовлення',
-    'Магазин працює в навчальному режимі. Списання коштів і відправлення не відбуваються. Для історії замовлень зберігаються позиції, суми, обране місто й умовне відділення. Власник бачить свої замовлення, а уповноважений адміністратор може змінювати їхні статуси.',
+    'Магазин працює в навчальному режимі. Списання коштів і відправлення не відбуваються. Для історії замовлень зберігаються позиції, суми, місто й обране відділення. Власник бачить свої замовлення, а уповноважений адміністратор може змінювати їхні статуси. LiqPay Sandbox отримує номер і суму замовлення для тестової оплати. Запит до довідника Нової пошти містить назву міста.',
   ],
   [
     'Інфраструктура та керування даними',
@@ -29,7 +29,7 @@ const en = [
   ],
   [
     'Orders',
-    'The store runs in a learning environment. It does not charge customers or ship products. Order history contains products, totals, the selected city and sample pickup point. Account holders can see their orders, and authorized staff can update order statuses.',
+    'The store runs in a learning environment. It does not charge customers or ship products. Order history contains products, totals, the selected city and pickup point. Account holders can see their orders, and authorized staff can update order statuses. LiqPay Sandbox receives the order ID and amount for test payment. Nova Poshta receives the city name for pickup-point lookup.',
   ],
   [
     'Infrastructure and data controls',
@@ -52,6 +52,11 @@ export default function Privacy() {
           <p>{description}</p>
         </section>
       ))}
+      <p>
+        <a href="/shop/photo-credits.txt">
+          {isUk ? 'Авторство фотографій' : 'Photography credits'}
+        </a>
+      </p>
       <a href="https://github.com/andrew-berezovskyi/playboard">
         {isUk ? 'Репозиторій Playboard' : 'Playboard repository'}
       </a>

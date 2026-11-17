@@ -7,7 +7,7 @@ export type Product = {
   name: Record<Language, string>;
   description: Record<Language, string>;
   image: string;
-  game?: 'chess' | 'checkers' | 'wayline';
+  game?: 'chess' | 'checkers' | 'wayline' | 'poker';
 };
 
 const entries: Omit<Product, 'image'>[] = [
@@ -54,6 +54,17 @@ const entries: Omit<Product, 'image'>[] = [
       en: '5 × 5 board, pieces and movement cards.',
     },
     game: 'wayline',
+  },
+  {
+    id: 'poker',
+    category: 'sets',
+    price: 1490,
+    name: { uk: 'Покерний набір Playboard', en: 'Playboard Poker Set' },
+    description: {
+      uk: 'Фішки, дві колоди карт і кейс для зберігання.',
+      en: 'Poker chips, two decks and a storage case.',
+    },
+    game: 'poker',
   },
   {
     id: 'board',

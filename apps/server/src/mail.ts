@@ -11,6 +11,10 @@ export async function sendAuthMail(email: string, token: string, purpose: 'verif
       ? 'Playboard — confirm your email / Підтвердіть email'
       : 'Playboard — reset your password / Відновіть пароль';
   const text = `${subject}\n\n${link}\n\nIf you did not request this, ignore this message. / Якщо ви цього не запитували, ігноруйте лист.`;
+  return sendMail(email, subject, text);
+}
+
+export async function sendMail(email: string, subject: string, text: string) {
   if (config.MAIL_TRANSPORT === 'outbox') {
     if (config.NODE_ENV === 'production') throw new Error('Local outbox forbidden in production');
     await mkdir('.local/mail', { recursive: true });
@@ -33,7 +37,7 @@ export async function sendAuthMail(email: string, token: string, purpose: 'verif
         subject,
         textContent: text,
       }),
-      signal: AbortSignal.timeout(15000),
+      signal: AbortSignal.timeout(7000),
     });
     // Never include the provider body: it can echo addresses or sensitive links.
     if (!response.ok) throw new Error('Email provider rejected delivery');

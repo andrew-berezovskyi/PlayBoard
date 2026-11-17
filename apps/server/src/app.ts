@@ -83,7 +83,7 @@ export async function buildApp() {
         ],
         frameAncestors: ["'none'"],
         baseUri: ["'none'"],
-        formAction: ["'self'"],
+        formAction: ["'self'", 'https://www.liqpay.ua'],
       },
     },
   });

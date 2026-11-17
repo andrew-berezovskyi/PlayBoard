@@ -11,7 +11,7 @@ test('Vue shop filters and sorts products, persists quantities and validates dem
   await page.goto('/');
   await page.getByRole('link', { name: 'Магазин', exact: true }).click();
   await expect(page).toHaveURL(/\/shop$/);
-  await expect(page.locator('.shop-product')).toHaveCount(12);
+  await expect(page.locator('.shop-product')).toHaveCount(13);
   const images = page.locator('.shop-product img');
   await images.evaluateAll((nodes) =>
     Promise.all(
@@ -30,7 +30,7 @@ test('Vue shop filters and sorts products, persists quantities and validates dem
   await expect(cart).toBeFocused();
 
   await page.getByLabel('Категорія').selectOption('sets');
-  await expect(page.locator('.shop-product')).toHaveCount(4);
+  await expect(page.locator('.shop-product')).toHaveCount(5);
   await page.getByLabel('Сортування').selectOption('up');
   await expect(page.locator('.shop-product').first()).toContainText('Дорожні магнітні шахи');
   await page.getByRole('searchbox').fill('Classic');
@@ -53,7 +53,7 @@ test('Vue shop filters and sorts products, persists quantities and validates dem
   await page.getByRole('searchbox').fill('missing-product');
   await expect(page.getByRole('heading', { name: 'Нічого не знайдено' })).toBeVisible();
   await page.getByRole('button', { name: 'Скинути фільтри' }).click();
-  await expect(page.locator('.shop-product')).toHaveCount(12);
+  await expect(page.locator('.shop-product')).toHaveCount(13);
   if (process.env.SHOP_SCREENSHOT) await page.screenshot({ path: process.env.SHOP_SCREENSHOT });
 
   await page.setViewportSize({ width: 320, height: 760 });

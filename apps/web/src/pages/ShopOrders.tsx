@@ -59,6 +59,18 @@ export default function ShopOrders({ admin = false }: { admin?: boolean }) {
     setUpdateError(false);
     setRevision((value) => value + 1);
   }
+  async function checkPayment(id: string) {
+    setBusy(true);
+    setUpdateError(false);
+    try {
+      await api('/shop/payment/status', { id });
+      refresh();
+    } catch {
+      setUpdateError(true);
+    } finally {
+      setBusy(false);
+    }
+  }
   const money = new Intl.NumberFormat(uk ? 'uk-UA' : 'en-UA', {
     style: 'currency',
     currency: 'UAH',
@@ -122,6 +134,20 @@ export default function ShopOrders({ admin = false }: { admin?: boolean }) {
             ))}
           </ul>
           <strong>{money.format(order.subtotal + order.shipping)}</strong>
+          {order.payment_status === 'verified' && (
+            <p>{uk ? 'Тестову оплату підтверджено' : 'Test payment verified'}</p>
+          )}
+          {!admin && order.payment_status === 'pending' && (
+            <p>
+              <button
+                className="button secondary"
+                disabled={busy}
+                onClick={() => void checkPayment(order.id)}
+              >
+                {uk ? 'Перевірити тестову оплату' : 'Check test payment'}
+              </button>
+            </p>
+          )}
           {admin && (
             <div className="shop-order-controls">
               {transitions[order.status].map((status) => (

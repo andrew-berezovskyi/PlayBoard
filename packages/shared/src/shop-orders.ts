@@ -13,6 +13,7 @@ export const pickupPoints = {
   Dnipro: { name: { uk: 'Дніпро', en: 'Dnipro' }, branches: [3, 6, 9], shipping: 95 },
 };
 export type ShopOrder = {
+  payment_status: 'none' | 'pending' | 'verified';
   id: string;
   status: ShopStatus;
   items: { id: string; quantity: number; price: number; name: { uk: string; en: string } }[];

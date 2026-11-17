@@ -30,7 +30,14 @@ onUnmounted(() => clearTimeout(timer));
   <article class="shop-product">
     <div class="shop-photo">
       <img :src="product.image" alt="" width="400" height="232" loading="lazy" />
-      <img class="shop-photo-mark" src="/brand-mark.svg" alt="" width="31" height="31" />
+      <img
+        v-if="!product.image.endsWith('.svg')"
+        class="shop-photo-mark"
+        src="/brand-mark.svg"
+        alt=""
+        width="31"
+        height="31"
+      />
     </div>
     <div class="shop-product-info">
       <small>{{ category }}</small>

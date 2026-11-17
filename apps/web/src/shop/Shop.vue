@@ -33,6 +33,8 @@ const announcement = ref('');
 const recipient = ref('');
 const city = ref('');
 const branch = ref('');
+const available = ref<{ number: number; label: string }[] | null>(null);
+const payment = ref<{ data: string; signature: string } | null>(null);
 const orderNumber = ref('');
 const orderTotal = ref(0);
 const submitting = ref(false);
@@ -48,10 +50,30 @@ watch(
 );
 const demoBranches = pickupPoints;
 const points = computed(
-  () => demoBranches[city.value as keyof typeof demoBranches]?.branches ?? [],
+  () =>
+    available.value ??
+    (demoBranches[city.value as keyof typeof demoBranches]?.branches ?? []).map((number) => ({
+      number,
+      label: '№ ' + number,
+    })),
 );
-watch(city, () => {
+watch(city, (value, _before, onCleanup) => {
   branch.value = '';
+  available.value = null;
+  if (!value) return;
+  let current = true;
+  onCleanup(() => {
+    current = false;
+  });
+  void api<{ connected: boolean; points: { number: number; label: string }[] }>(
+    '/shop/pickup/' + value,
+  )
+    .then((result) => {
+      if (!current || !result.connected) return;
+      available.value = result.points;
+      if (!result.points.some((point) => point.number === Number(branch.value))) branch.value = '';
+    })
+    .catch(() => {});
 });
 
 function readCart(): Record<string, number> {
@@ -139,13 +161,14 @@ async function order() {
     submitting.value ||
     !lines.value.length ||
     recipient.value.trim().length < 2 ||
-    !points.value.includes(Number(branch.value))
+    !points.value.some((point) => point.number === Number(branch.value))
   )
     return;
   const random = crypto.getRandomValues(new Uint32Array(1))[0];
   orderNumber.value = 'PB-' + random.toString(16).padStart(8, '0').toUpperCase();
   orderTotal.value = total.value + shipping.value;
   orderError.value = false;
+  payment.value = null;
   if (props.signedIn) {
     const details = {
       city: city.value,
@@ -156,10 +179,15 @@ async function order() {
     if (!attempt || attempt.key !== key) attempt = { key, id: crypto.randomUUID() };
     submitting.value = true;
     try {
-      const { order } = await api<{ order: ShopOrder }>('/shop/orders', {
+      const response = await api<{
+        order: ShopOrder;
+        payment: { data: string; signature: string } | null;
+      }>('/shop/orders', {
         ...details,
         requestId: attempt.id,
       });
+      const { order } = response;
+      payment.value = response.payment;
       orderNumber.value = 'PB-' + order.id.slice(0, 8).toUpperCase();
       orderTotal.value = order.subtotal + order.shipping;
       attempt = undefined;
@@ -186,7 +214,7 @@ async function order() {
       <div class="shop-head-actions">
         <a
           v-if="signedIn"
-          class="shop-play"
+          class="button secondary"
           href="/shop/orders"
           @click.prevent="go('/shop/orders')"
           >{{ language === 'uk' ? 'Мої замовлення' : 'My orders' }}</a
@@ -247,14 +275,6 @@ async function order() {
       <h2>{{ words.notFound }}</h2>
       <button type="button" @click="reset">{{ words.reset }}</button>
     </div>
-    <footer class="shop-footer">
-      <a href="/privacy" @click.prevent="go('/privacy')">{{
-        language === 'uk' ? 'Конфіденційність' : 'Privacy'
-      }}</a>
-      <a href="/shop/photo-credits.txt">{{
-        language === 'uk' ? 'Джерела фото' : 'Photo credits'
-      }}</a>
-    </footer>
     <dialog ref="modal" class="shop-dialog" aria-labelledby="shop-dialog-title">
       <header class="shop-dialog-head">
         <h2 id="shop-dialog-title" ref="panelHeading" tabindex="-1">
@@ -316,8 +336,8 @@ async function order() {
           >{{ words.branch
           }}<select v-model="branch" required :disabled="!city">
             <option value="" disabled>{{ words.choose }}</option>
-            <option v-for="point in points" :key="point" :value="String(point)">
-              № {{ point }}
+            <option v-for="point in points" :key="point.number" :value="String(point.number)">
+              {{ point.label }}
             </option>
           </select></label
         >
@@ -342,9 +362,16 @@ async function order() {
       <div v-else class="shop-empty">
         <p role="status">{{ orderNumber }}</p>
         <p>{{ words.grand }} · {{ price(orderTotal) }}</p>
+        <form v-if="payment" action="https://www.liqpay.ua/api/3/checkout" method="post">
+          <input type="hidden" name="data" :value="payment.data" />
+          <input type="hidden" name="signature" :value="payment.signature" />
+          <button type="submit" class="shop-primary">
+            {{ language === 'uk' ? 'Тестова оплата LiqPay' : 'LiqPay test payment' }}
+          </button>
+        </form>
         <a
           v-if="signedIn"
-          class="shop-play"
+          class="button secondary"
           href="/shop/orders"
           @click.prevent="go('/shop/orders')"
           >{{ language === 'uk' ? 'Мої замовлення' : 'My orders' }}</a
