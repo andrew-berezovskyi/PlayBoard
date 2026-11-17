@@ -54,7 +54,7 @@ jobs:
         run: npx playwright test tests/e2e/home.spec.ts -g "Home layout"
       - name: Vue shop and private poker
         if: ${{ !inputs.full_browser_suite }}
-        run: npx playwright test tests/e2e/shop.spec.ts tests/e2e/poker.spec.ts
+        run: npx playwright test tests/e2e/shop.spec.ts tests/e2e/poker.spec.ts tests/e2e/orders.spec.ts
       - name: Full browser suite
         if: ${{ inputs.full_browser_suite }}
         run: npm run test:e2e

@@ -249,7 +249,7 @@ test('Play, profile tabs, charts and compact sidebar adapt to phones and desktop
         if (width === 1440) {
           await page.locator('.sidebar-toggle').click();
           await expect(page.locator('.app-shell')).toHaveClass(/is-compact/);
-          await expect(page.locator('.sidebar nav a')).toHaveCount(4);
+          await expect(page.locator('.sidebar nav a')).toHaveCount(5);
           expect(
             (await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze()).violations,
           ).toEqual([]);
@@ -281,6 +281,15 @@ test('Play, profile tabs, charts and compact sidebar adapt to phones and desktop
             await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
           ).toBe(true);
         }
+        await page
+          .locator('.play-game-picker')
+          .getByRole('button', { name: 'Texas Hold’em', exact: true })
+          .click();
+        await expect(page).toHaveURL(/\/games$/);
+        await expect(page.locator('.play-mode-link')).toHaveCount(3);
+        await expect(page.locator('.mode-friend')).toHaveAttribute('href', '/games/poker');
+        await expect(page.locator('.mode-coach')).toHaveAttribute('href', '/learn/poker');
+        await expect(page.locator('.play-board-preview .poker-preview')).toBeVisible();
         await page.locator('.play-game-picker button').first().click();
         if ((width === 390 || width === 1440) && lang === 'en')
           await page.screenshot({

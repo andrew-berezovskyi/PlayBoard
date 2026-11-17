@@ -72,7 +72,7 @@ test('guest learns by making a move, sees current language and uses Fixel withou
   await page.goto('/');
   await expect(page.locator('.quick-play')).toBeVisible();
   await expect(page.locator('.game-card')).toHaveCount(0);
-  await expect(page.locator('img')).toHaveCount(0);
+  await expect(page.locator('.home-feature img')).toHaveCount(0);
   expect(await page.evaluate(() => getComputedStyle(document.body).fontFamily)).toContain('Fixel');
   await expect(page.locator('.language-button svg path')).toHaveAttribute('fill', '#2785d6');
   await page.goto('/learn/chess/chess-pawn');

@@ -13,6 +13,9 @@ test('Home preserves game and time selection, routes correctly and starts all th
   page,
 }) => {
   test.setTimeout(120000);
+  // This scenario exercises guest matches and history. Authentication is covered
+  // by platform.spec.ts, so repeated navigations can reuse the guest result.
+  await page.route('**/api/auth/me', (route) => route.fulfill({ json: { user: null } }));
   const failures: string[] = [];
   page.on('pageerror', (error) => failures.push(error.message));
   await page.goto('/');

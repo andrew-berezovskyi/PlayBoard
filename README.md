@@ -24,15 +24,19 @@ Designed for phones and desktops with CSS Grid/Flex, media queries, touch and ke
 
 For the storefront alone, run `npm install` and `npm run dev:web`, then open [localhost:5173/shop](http://localhost:5173/shop). For the full platform use `npm run dev` with PostgreSQL as described below.
 
+The assignment implementation is in `apps/web/src/shop`. `Shop.vue` uses `computed` for filtering, sorting, quantities and totals, and a deep `watch` to persist the cart. `ProductCard.vue` and `CartItem.vue` communicate through typed props and emitted events. Empty-cart and no-results states are separate. Browser tests cover cart updates, reload persistence, checkout validation and a 320px viewport.
+
+Submission also requires the student's own JavaScript and Vue lecture notes.
+
 ![Playboard Shop catalog](docs/screenshots/shop-desktop.png)
 
-Signed-in shoppers can track their orders. Authorized staff can update order statuses. [Shop operations and photo credits](docs/SHOP_OPERATIONS.md) · [Privacy policy](https://playboard-rc19.onrender.com/privacy)
+Signed-in shoppers can track their orders and resume payment. Payment status updates automatically. Authorized staff can filter orders and update their handling status. [Shop operations and photo credits](docs/SHOP_OPERATIONS.md) · [Privacy policy](https://playboard-rc19.onrender.com/privacy)
 
 **Texas Hold’em** supports private, two-player fixed-limit tables with virtual chips. Open Poker from the game library, or learn the rules in Learn. Tables are stored in PostgreSQL and can be reopened after navigation or a server restart. Inactive tables expire after 90 days.
 
 ## Under the hood
 
-React · TypeScript · Vite · Fastify · Socket.IO · PostgreSQL
+React · Vue 3 storefront · TypeScript · Vite · Fastify · Socket.IO · PostgreSQL
 
 - `apps/web` — browser interface, localization and styles.
 - `apps/server` — authentication, authorization, matches, bot workers and migrations.

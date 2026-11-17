@@ -28,11 +28,10 @@ test('touch menus, saved preferences and learning on an emulated phone', async (
     await expect(page.getByRole('combobox', { name: 'Оформлення карток' })).toContainText(
       'З координатною сіткою',
     );
+    await page.locator('.mobile-menu').tap();
     await page.locator('.language-button').tap();
     await expect(page.locator('html')).toHaveAttribute('lang', 'en');
-    await page.locator('.profile-trigger').tap();
-    await menuFits(page, 'menu');
-    await page.getByRole('menuitem', { name: 'Your account', exact: true }).tap();
+    await page.locator('.sidebar-account').tap();
     await expect(page).toHaveURL(/account/);
     await page.goto('/learn/chess/chess-bishop');
     await page.locator('[data-square="c1"]').tap();

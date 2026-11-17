@@ -95,7 +95,7 @@ test('phone navigation and offline state', async ({ page }) => {
   await page.context().setOffline(false);
 });
 test('no horizontal overflow on target widths and all main pages', async ({ page }) => {
-  test.setTimeout(120000);
+  test.setTimeout(240000);
   // This layout matrix does not exercise authentication; avoid flooding the shared
   // loopback IP with StrictMode's repeated session checks over 56 navigations.
   await page.route('**/api/auth/me', (route) =>
@@ -126,11 +126,19 @@ test('no horizontal overflow on target widths and all main pages', async ({ page
       '/games/chess',
       '/games/checkers',
       '/games/wayline',
+      '/games/poker',
+      '/learn/poker',
+      '/shop',
       '/register',
       '/login',
       '/settings',
       '/account',
       '/learn',
+      '/friends',
+      '/leaderboards',
+      '/notifications',
+      '/privacy',
+      '/forgot-password',
     ]) {
       await page.goto(path);
       await expect(page.locator('h1')).toBeVisible();
@@ -138,6 +146,32 @@ test('no horizontal overflow on target widths and all main pages', async ({ page
         await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
         `${path} at ${width}px`,
       ).toBe(true);
+      const touching = await page
+        .locator('.actions, .control-row, .lesson-actions')
+        .evaluateAll((groups) =>
+          groups.flatMap((group) => {
+            const boxes = [...group.children]
+              .filter((element) => element.matches('button,a'))
+              .map((element) => element.getBoundingClientRect())
+              .filter((box) => box.width && box.height);
+            return boxes.flatMap((box, index) =>
+              boxes
+                .slice(index + 1)
+                .filter((other) => {
+                  const sameRow = Math.min(box.bottom, other.bottom) > Math.max(box.top, other.top);
+                  const sameColumn =
+                    Math.min(box.right, other.right) > Math.max(box.left, other.left);
+                  const gapX = Math.max(box.left, other.left) - Math.min(box.right, other.right);
+                  const gapY = Math.max(box.top, other.top) - Math.min(box.bottom, other.bottom);
+                  return (sameRow && gapX < 8) || (sameColumn && gapY < 8);
+                })
+                .map(() => group.className),
+            );
+          }),
+        );
+      expect(touching, `button spacing ${path} at ${width}px`).toEqual([]);
+      if (path === '/games/poker' && width === 1440)
+        await page.screenshot({ path: '.local/poker-lobby-final.png', fullPage: true });
     }
   }
   await page.setViewportSize({ width: 844, height: 390 });

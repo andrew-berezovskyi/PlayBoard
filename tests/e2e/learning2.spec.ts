@@ -113,7 +113,9 @@ test('phone hints, retry, language persistence, keyboard and accessible tactical
   await page.locator('[data-square="c3"]').click();
   await page.keyboard.press('ArrowRight');
   await expect(page.locator('[data-square="d3"]')).toBeFocused();
-  await page.locator('.language-button').tap();
+  await page.locator('.mobile-menu').tap();
+  await page.locator('.language-button').click();
+  await page.locator('.sidebar-close').click();
   await expect(page.locator('[data-square="c3"]')).toHaveAttribute('aria-pressed', 'true');
   const rejected = page.waitForResponse(
     (r) => r.url().includes('/step') && r.request().method() === 'POST',
@@ -178,7 +180,9 @@ test('phone hints, retry, language persistence, keyboard and accessible tactical
   await page.evaluate(() => window.scrollTo(0, 0));
   await page.screenshot({ path: '.local/learning2-tactics-mobile.png', fullPage: true });
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await page.locator('.mobile-menu').click();
   await page.getByRole('button', { name: 'Change theme' }).click();
+  await page.locator('.sidebar-close').click();
   await page.getByRole('link', { name: 'Practice with a bot', exact: true }).hover();
   await page.waitForTimeout(220);
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
