@@ -80,6 +80,17 @@ describe('real PostgreSQL authentication', () => {
       payload: 'x=1',
     });
     expect(form.statusCode).toBe(415);
+    const callback = await app.inject({
+      method: 'POST',
+      url: '/api/shop/payment/callback',
+      headers: {
+        'content-type': 'application/x-www-form-urlencoded',
+        'sec-fetch-site': 'cross-site',
+      },
+      payload: 'data=invalid&signature=invalid',
+    });
+    expect(callback.statusCode).toBe(400);
+    expect(callback.json().error).toBe('INVALID_PAYMENT');
   });
   it('persists registration, hashes credentials, sets a private cookie', async () => {
     const res = await post('register', { email, username, password, privacyAccepted: true });

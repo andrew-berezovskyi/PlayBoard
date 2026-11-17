@@ -15,7 +15,7 @@ import { registerChess } from './chess-service';
 import { registerPlatform } from './platform-service';
 import { registerBoards } from './board-service';
 import { registerLearning } from './learning-service';
-import { registerShop } from './shop-service';
+import { liqPayCallbackPath, registerShop } from './shop-service';
 import { registerPoker } from './poker-service';
 import { privacyVersion } from '../../../packages/shared/src/shop-orders';
 import { registerWeb } from './web';
@@ -93,6 +93,7 @@ export async function buildApp() {
     reply.header('Referrer-Policy', 'no-referrer');
     reply.header('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=()');
     if (req.url.startsWith('/api/')) reply.header('X-Robots-Tag', 'noindex, nofollow');
+    if (req.method === 'POST' && req.url === liqPayCallbackPath) return;
     if (req.headers['sec-fetch-site'] === 'cross-site' && req.url.startsWith('/api/'))
       return reply.code(403).send({ error: 'FORBIDDEN_ORIGIN' });
     if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method)) {
