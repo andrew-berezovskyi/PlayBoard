@@ -35,3 +35,4 @@ import './refinement.css';
 
 import './personal-i18n';
 import './personal.css';
+import './shop/documents.css';

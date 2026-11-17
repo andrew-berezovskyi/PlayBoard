@@ -1,6 +1,7 @@
 import {
   House,
   ShoppingBag,
+  Spade,
   LayoutGrid,
   CircleUserRound,
   ArrowRight,
@@ -52,6 +53,7 @@ export function Logo() {
 const icons = {
   home: House,
   shop: ShoppingBag,
+  poker: Spade,
   games: LayoutGrid,
   user: CircleUserRound,
   arrow: ArrowRight,

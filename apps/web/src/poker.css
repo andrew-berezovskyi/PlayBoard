@@ -1,0 +1,79 @@
+.poker-page {
+  max-width: 820px;
+  margin-inline: auto;
+}
+.poker-page > p {
+  color: var(--muted);
+}
+.poker-wait {
+  max-width: 560px;
+  display: grid;
+  gap: 12px;
+  padding: 20px;
+  background: var(--surface);
+  border-radius: 16px;
+}
+.poker-wait label {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.poker-table {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  padding: clamp(12px, 4vw, 32px);
+  border-radius: 24px;
+  background: radial-gradient(ellipse at center, #244d57, #112734);
+  color: #f0f5fa;
+  border: 1px solid #516d76;
+}
+.poker-seat,
+.poker-board,
+.poker-actions,
+.poker-cards {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+.poker-board {
+  flex-direction: column;
+  padding-block: 15px;
+  min-height: 86px;
+}
+.poker-card {
+  width: clamp(32px, 9vw, 52px);
+  aspect-ratio: 3 / 4;
+  display: grid;
+  place-items: center;
+  border-radius: 6px;
+  background: #f7f2e8;
+  color: #1b2839;
+  font-weight: 700;
+}
+.poker-card.card-red {
+  color: #a32338;
+}
+.poker-card.card-back {
+  background: #1c304b;
+  color: #e8cc96;
+  border: 1px solid #7592ac;
+}
+.poker-table .button.secondary {
+  color: #f0f5fa;
+  background: #1d3444;
+  border-color: #577381;
+}
+.poker-table p {
+  margin: 0;
+}
+@media (max-width: 420px) {
+  .poker-actions {
+    width: 100%;
+  }
+  .poker-actions .button {
+    flex: 1 1 auto;
+  }
+}

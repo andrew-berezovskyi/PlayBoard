@@ -15,6 +15,9 @@ import { registerChess } from './chess-service';
 import { registerPlatform } from './platform-service';
 import { registerBoards } from './board-service';
 import { registerLearning } from './learning-service';
+import { registerShop } from './shop-service';
+import { registerPoker } from './poker-service';
+import { privacyVersion } from '../../../packages/shared/src/shop-orders';
 import { registerWeb } from './web';
 import {
   registerSchema,
@@ -171,6 +174,7 @@ export async function buildApp() {
     const user = await sessionUser(req.cookies[cookieName]);
     return { user: user ? view(user) : null };
   });
+  registerShop(app, (request) => sessionUser(request.cookies[cookieName]));
   registerAccountSecurity(app, { cookieName, hashToken, sessionUser });
   const authLimit = { config: { rateLimit: { max: 10, timeWindow: '1 minute' } } };
   async function recordDevice(
@@ -195,7 +199,13 @@ export async function buildApp() {
       [user] = await db.transaction(async (tx) => {
         const created = await tx
           .insert(users)
-          .values({ email: input.email, username: input.username, passwordHash })
+          .values({
+            email: input.email,
+            username: input.username,
+            passwordHash,
+            privacyVersion,
+            privacyAcceptedAt: new Date(),
+          })
           .returning();
         const guestToken =
           req.cookies[config.NODE_ENV === 'production' ? '__Host-plyvra_guest' : 'plyvra_guest'];
@@ -331,6 +341,7 @@ export async function buildApp() {
     },
   });
   await registerBoards(app, chess.io, chess.actorFrom);
+  registerPoker(app, chess.actorFrom);
   registerLearning(app, chess.actorFrom);
   const cleanup = setInterval(() => {
     void Promise.all([

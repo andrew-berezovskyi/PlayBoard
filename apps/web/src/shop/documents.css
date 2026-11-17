@@ -1,0 +1,48 @@
+.shop-document {
+  max-width: 860px;
+  margin-inline: auto;
+}
+.shop-document h1 {
+  font-size: clamp(1.8rem, 4vw, 3rem);
+}
+.shop-document section {
+  margin-block: 24px;
+}
+.shop-document p {
+  color: var(--muted);
+  line-height: 1.65;
+}
+.shop-document a:not(.button) {
+  color: var(--accent);
+}
+.shop-order-entry {
+  margin-block: 16px;
+  padding: 18px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+}
+.shop-order-entry h2 {
+  margin-top: 0;
+  font-size: 1.1rem;
+}
+.shop-order-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 15px;
+}
+.auth-panel .privacy-consent {
+  display: grid;
+  gap: 6px;
+}
+.auth-panel .privacy-consent label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.auth-panel .privacy-consent input {
+  width: 18px;
+  min-height: 18px;
+  flex-shrink: 0;
+}

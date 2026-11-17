@@ -161,6 +161,7 @@ test('signed-in layout matrix, both languages and themes, every choice menu', as
   });
   const username = `polish_${Date.now()}`;
   await page.goto('/register');
+  await page.locator('input[name=privacyAccepted]').check();
   await page.getByLabel('Електронна пошта', { exact: true }).fill(`${username}@example.test`);
   await page.getByLabel('Ім’я користувача').fill(username);
   await page.getByLabel('Пароль', { exact: true }).fill('Local UI Test Passphrase!');

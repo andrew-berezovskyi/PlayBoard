@@ -33,7 +33,7 @@ async function register(guestCookie = '') {
     password = 'Platform Test Passphrase!';
   const r = await post(
     '/auth/register',
-    { email: `${username}@example.test`, username, password },
+    { email: `${username}@example.test`, username, password, privacyAccepted: true },
     guestCookie,
   );
   expect(r.statusCode).toBe(201);

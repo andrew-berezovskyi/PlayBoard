@@ -6,8 +6,7 @@ export const publicPages: Record<string, { title: string; description: string }>
   },
   '/shop': {
     title: 'Магазин Playboard',
-    description:
-      'Демонстраційний каталог наборів для шахів, шашок і Wayline, дошок та ігрових аксесуарів.',
+    description: 'Каталог наборів для шахів, шашок і Wayline, дошок та ігрових аксесуарів.',
   },
   '/games': {
     title: 'Грати онлайн — Playboard',

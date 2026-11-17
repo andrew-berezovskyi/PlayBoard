@@ -26,6 +26,7 @@ test('navigation, full localization, search and theme', async ({ page }) => {
 test('real registration, session reload and logout', async ({ page }) => {
   const id = `e2e_${Date.now()}`;
   await page.goto('/register');
+  await page.locator('input[name=privacyAccepted]').check();
   await page.getByLabel('Електронна пошта', { exact: true }).fill(`${id}@example.test`);
   await page.getByLabel('Ім’я користувача').fill(id);
   await page.getByLabel('Пароль', { exact: true }).fill('Local Browser Passphrase!');

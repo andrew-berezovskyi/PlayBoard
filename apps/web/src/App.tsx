@@ -9,6 +9,9 @@ import { useSession } from './session';
 import { CountryFlag } from './CountryFlag';
 import i18n from './i18n';
 import Home from './pages/Home';
+const Poker = lazy(() => import('./pages/Poker'));
+const Privacy = lazy(() => import('./pages/Privacy'));
+const ShopOrders = lazy(() => import('./pages/ShopOrders'));
 const Shop = lazy(() => import('./pages/Shop'));
 const Games = lazy(() => import('./pages/Games'));
 
@@ -113,7 +116,26 @@ export default function App() {
                       : path === '/register'
                         ? 'auth.register'
                         : 'nav.home';
-    document.title = `Playboard · ${path === '/shop' ? shopLabel : t(title)}`;
+    const uk = i18n.language === 'uk';
+    const section =
+      path === '/privacy'
+        ? uk
+          ? 'Конфіденційність'
+          : 'Privacy'
+        : path === '/shop/orders'
+          ? uk
+            ? 'Мої замовлення'
+            : 'My orders'
+          : path === '/shop/manage'
+            ? uk
+              ? 'Керування замовленнями'
+              : 'Manage orders'
+            : path.startsWith('/poker')
+              ? 'Texas Hold’em'
+              : path === '/shop'
+                ? shopLabel
+                : t(title);
+    document.title = `Playboard · ${section}`;
     updateMetadata(path, i18n.language);
   }, [location.pathname, t, shopLabel]);
   useEffect(() => {
@@ -188,6 +210,10 @@ export default function App() {
             >
               <Icon name="learn" />
               <span className="sidebar-label">{t('product.learn')}</span>
+            </NavLink>
+            <NavLink to="/poker" onClick={() => setMenu(false)} title="Poker" aria-label="Poker">
+              <Icon name="poker" />
+              <span className="sidebar-label">{i18n.language === 'uk' ? 'Покер' : 'Poker'}</span>
             </NavLink>
             <NavLink
               to="/shop"
@@ -352,6 +378,11 @@ export default function App() {
                 <Route path="/" element={<Home />} />
                 <Route path="/games" element={<Games />} />
                 <Route path="/shop" element={<Shop />} />
+                <Route path="/shop/orders" element={<ShopOrders key="orders" />} />
+                <Route path="/shop/manage" element={<ShopOrders key="manage" admin />} />
+                <Route path="/poker" element={<Poker key={location.pathname} />} />
+                <Route path="/poker/:code" element={<Poker key={location.pathname} />} />
+                <Route path="/privacy" element={<Privacy />} />
 
                 <Route path="/games/chess" element={<ChessLobby />} />
                 <Route path="/games/:gameId" element={<BoardLobby key={location.pathname} />} />

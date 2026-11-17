@@ -22,7 +22,12 @@ const get = (url: string, cookie = '') =>
 async function account(verified = true) {
   const username = 'photo_' + randomUUID().slice(0, 8),
     password = 'Local photo security passphrase!';
-  const r = await post('/auth/register', { username, email: username + '@example.test', password });
+  const r = await post('/auth/register', {
+    username,
+    email: username + '@example.test',
+    password,
+    privacyAccepted: true,
+  });
   expect(r.statusCode).toBe(201);
   const id = r.json().user.id;
   ids.push(id);

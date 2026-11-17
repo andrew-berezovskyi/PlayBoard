@@ -33,6 +33,7 @@ async function account() {
     username,
     email: `${username}@example.test`,
     password: 'Local saved games passphrase!',
+    privacyAccepted: true,
   });
   expect(result.statusCode).toBe(201);
   users.push(result.json().user.id);

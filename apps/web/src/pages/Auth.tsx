@@ -8,7 +8,8 @@ import type { UserView } from '../../../../packages/shared/src/contracts';
 export default function Auth() {
   const { pathname, hash } = useLocation();
   const navigate = useNavigate();
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const uk = i18n.language === 'uk';
   const { setUser, refresh } = useSession();
   const mode = pathname.slice(1),
     register = mode === 'register',
@@ -44,10 +45,11 @@ export default function Auth() {
     setPending(true);
     setError('');
     const fields = new FormData(e.currentTarget);
-    const body: Record<string, string> = {};
+    const body: Record<string, string | boolean> = {};
     fields.forEach((value, key) => {
       body[key] = String(value);
     });
+    if (register) body.privacyAccepted = fields.get('privacyAccepted') === 'on';
     if (verify || reset) body.token = token;
     try {
       const result = await api<{ user?: UserView; mailDelivered?: boolean }>(`/auth/${mode}`, body);
@@ -144,6 +146,19 @@ export default function Auth() {
             )}
             {(verify || reset) && !validToken && (
               <p className="notice error">{t('auth.invalidLink')}</p>
+            )}
+            {register && (
+              <div className="privacy-consent">
+                <label>
+                  <input name="privacyAccepted" type="checkbox" required />{' '}
+                  {uk
+                    ? 'Я прочитав(-ла) політику конфіденційності'
+                    : 'I have read the privacy policy'}
+                </label>
+                <Link className="text-link" to="/privacy" target="_blank" rel="noopener">
+                  {uk ? 'Політика конфіденційності' : 'Privacy policy'}
+                </Link>
+              </div>
             )}
             <button
               className="button primary full"

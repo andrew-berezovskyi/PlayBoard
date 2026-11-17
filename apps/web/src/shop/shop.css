@@ -7,6 +7,7 @@
   align-items: flex-start;
   justify-content: space-between;
   gap: 16px;
+  margin-bottom: 24px;
 }
 .shop-heading h1 {
   font-size: clamp(2rem, 4vw, 3.4rem);
@@ -93,12 +94,60 @@
   border: 1px solid var(--border);
   border-radius: 18px;
 }
-.shop-product > img {
-  width: 100%;
-  height: auto;
+.shop-photo {
+  position: relative;
   aspect-ratio: 400 / 232;
-  object-fit: cover;
   background: #233748;
+}
+.shop-photo > img:first-child {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.shop-photo-mark {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  width: 31px;
+  height: 31px;
+}
+.shop-footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-top: 28px;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+.shop-footer a:hover {
+  color: var(--accent);
+}
+.shop-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.shop-page .shop-add {
+  min-width: 90px;
+}
+.shop-page .shop-add.is-added {
+  background: var(--selected);
+  color: var(--text);
+  border-color: var(--accent);
+}
+.shop-page .shop-play-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 5px 10px;
+  border-radius: 9px;
+  border: 1px solid var(--border);
+}
+.shop-page .shop-play-link:hover {
+  background: var(--selected);
 }
 .shop-product-info {
   display: flex;

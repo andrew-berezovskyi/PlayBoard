@@ -82,7 +82,7 @@ describe('real PostgreSQL authentication', () => {
     expect(form.statusCode).toBe(415);
   });
   it('persists registration, hashes credentials, sets a private cookie', async () => {
-    const res = await post('register', { email, username, password });
+    const res = await post('register', { email, username, password, privacyAccepted: true });
     expect(res.statusCode).toBe(201);
     userId = res.json().user.id;
     cookie = responseCookie(res);
@@ -90,6 +90,8 @@ describe('real PostgreSQL authentication', () => {
     expect(String(res.headers['set-cookie'])).toContain('SameSite=Lax');
     const [stored] = await db.select().from(users).where(eq(users.id, userId));
     expect(stored.passwordHash.startsWith('$argon2id$')).toBe(true);
+    expect(stored.privacyVersion).toBe('2026-11-17');
+    expect(stored.privacyAcceptedAt).toBeInstanceOf(Date);
     expect(res.body).not.toContain('passwordHash');
     const [session] = await db.select().from(sessions).where(eq(sessions.userId, userId));
     expect(session.tokenHash).toBe(hashToken(cookie.split('=')[1]));
@@ -105,7 +107,9 @@ describe('real PostgreSQL authentication', () => {
     ).toBeNull();
   });
   it('rejects duplicate accounts and invalid registration', async () => {
-    expect((await post('register', { email, username, password })).statusCode).toBe(409);
+    expect(
+      (await post('register', { email, username, password, privacyAccepted: true })).statusCode,
+    ).toBe(409);
     expect(
       (await post('register', { email: 'bad', username: 'x', password: 'tiny' })).statusCode,
     ).toBe(400);

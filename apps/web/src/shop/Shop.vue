@@ -2,12 +2,21 @@
 import { computed, ref, watch } from 'vue';
 import ProductCard from './ProductCard.vue';
 import CartItem from './CartItem.vue';
-import { products, type Category, type Language, type Product } from './catalog';
+import {
+  products,
+  type Category,
+  type Language,
+  type Product,
+} from '../../../../packages/shared/src/shop-catalog';
+import { api } from '../api';
+import { pickupPoints, type ShopOrder } from '../../../../packages/shared/src/shop-orders';
 import { copy } from './copy';
 import './shop.css';
 
 const props = defineProps<{
   language: Language;
+  signedIn: boolean;
+  go: (path: string) => void;
   play: (game: NonNullable<Product['game']>) => void;
 }>();
 const words = computed(() => copy[props.language]);
@@ -26,6 +35,10 @@ const city = ref('');
 const branch = ref('');
 const orderNumber = ref('');
 const orderTotal = ref(0);
+const submitting = ref(false);
+const orderError = ref(false);
+let attempt: { key: string; id: string } | undefined;
+
 watch(
   panel,
   () => {
@@ -33,11 +46,7 @@ watch(
   },
   { flush: 'post' },
 );
-const demoBranches = {
-  Kyiv: { name: { uk: 'Київ', en: 'Kyiv' }, branches: [1, 7, 15] },
-  Lviv: { name: { uk: 'Львів', en: 'Lviv' }, branches: [2, 5, 12] },
-  Dnipro: { name: { uk: 'Дніпро', en: 'Dnipro' }, branches: [3, 6, 9] },
-};
+const demoBranches = pickupPoints;
 const points = computed(
   () => demoBranches[city.value as keyof typeof demoBranches]?.branches ?? [],
 );
@@ -90,7 +99,9 @@ const lines = computed(() =>
 );
 const count = computed(() => lines.value.reduce((sum, line) => sum + line.quantity, 0));
 const total = computed(() => lines.value.reduce((sum, line) => sum + line.subtotal, 0));
-const shipping = computed(() => (city.value === 'Kyiv' ? 80 : 95));
+const shipping = computed(
+  () => pickupPoints[city.value as keyof typeof pickupPoints]?.shipping ?? 0,
+);
 const formatter = computed(
   () =>
     new Intl.NumberFormat(props.language === 'uk' ? 'uk-UA' : 'en-UA', {
@@ -123,8 +134,9 @@ function openCart() {
   panel.value = 'cart';
   modal.value?.showModal();
 }
-function order() {
+async function order() {
   if (
+    submitting.value ||
     !lines.value.length ||
     recipient.value.trim().length < 2 ||
     !points.value.includes(Number(branch.value))
@@ -133,6 +145,31 @@ function order() {
   const random = crypto.getRandomValues(new Uint32Array(1))[0];
   orderNumber.value = 'PB-' + random.toString(16).padStart(8, '0').toUpperCase();
   orderTotal.value = total.value + shipping.value;
+  orderError.value = false;
+  if (props.signedIn) {
+    const details = {
+      city: city.value,
+      branch: Number(branch.value),
+      items: lines.value.map(({ product, quantity }) => ({ id: product.id, quantity })),
+    };
+    const key = JSON.stringify(details);
+    if (!attempt || attempt.key !== key) attempt = { key, id: crypto.randomUUID() };
+    submitting.value = true;
+    try {
+      const { order } = await api<{ order: ShopOrder }>('/shop/orders', {
+        ...details,
+        requestId: attempt.id,
+      });
+      orderNumber.value = 'PB-' + order.id.slice(0, 8).toUpperCase();
+      orderTotal.value = order.subtotal + order.shipping;
+      attempt = undefined;
+    } catch {
+      orderError.value = true;
+      return;
+    } finally {
+      submitting.value = false;
+    }
+  }
   cart.value = {};
   recipient.value = '';
   city.value = '';
@@ -145,26 +182,33 @@ function order() {
     <header class="shop-heading">
       <div>
         <h1>{{ words.title }}</h1>
-        <p>{{ words.intro }}</p>
       </div>
-      <button class="shop-cart-trigger" type="button" @click="openCart">
-        <svg
-          aria-hidden="true"
-          viewBox="0 0 24 24"
-          width="20"
-          height="20"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="1.7"
+      <div class="shop-head-actions">
+        <a
+          v-if="signedIn"
+          class="shop-play"
+          href="/shop/orders"
+          @click.prevent="go('/shop/orders')"
+          >{{ language === 'uk' ? 'Мої замовлення' : 'My orders' }}</a
         >
-          <path d="M3 5h2l2.4 10h11.1l2-7H6" />
-          <circle cx="9" cy="19" r="1" />
-          <circle cx="18" cy="19" r="1" />
-        </svg>
-        {{ words.cart }} <span>{{ count }}</span>
-      </button>
+        <button class="shop-cart-trigger" type="button" @click="openCart">
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 24 24"
+            width="20"
+            height="20"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.7"
+          >
+            <path d="M3 5h2l2.4 10h11.1l2-7H6" />
+            <circle cx="9" cy="19" r="1" />
+            <circle cx="18" cy="19" r="1" />
+          </svg>
+          {{ words.cart }} <span>{{ count }}</span>
+        </button>
+      </div>
     </header>
-    <p class="shop-demo">{{ words.demo }}</p>
     <div class="shop-toolbar">
       <label>{{ words.search }}<input v-model="query" type="search" /></label>
       <label
@@ -192,6 +236,7 @@ function order() {
         :language="language"
         :category="words[item.category]"
         :add-label="words.add"
+        :quantity="cart[item.id] ?? 0"
         :play-label="words.play"
         :price="price(item.price)"
         @add="add"
@@ -202,6 +247,14 @@ function order() {
       <h2>{{ words.notFound }}</h2>
       <button type="button" @click="reset">{{ words.reset }}</button>
     </div>
+    <footer class="shop-footer">
+      <a href="/privacy" @click.prevent="go('/privacy')">{{
+        language === 'uk' ? 'Конфіденційність' : 'Privacy'
+      }}</a>
+      <a href="/shop/photo-credits.txt">{{
+        language === 'uk' ? 'Джерела фото' : 'Photo credits'
+      }}</a>
+    </footer>
     <dialog ref="modal" class="shop-dialog" aria-labelledby="shop-dialog-title">
       <header class="shop-dialog-head">
         <h2 id="shop-dialog-title" ref="panelHeading" tabindex="-1">
@@ -276,12 +329,26 @@ function order() {
           <span>{{ words.grand }}</span
           ><strong>{{ price(total + (city ? shipping : 0)) }}</strong>
         </div>
-        <button class="shop-primary" type="submit">{{ words.pay }}</button>
+        <p v-if="orderError" role="alert">
+          {{
+            language === 'uk'
+              ? 'Замовлення не збережено. Спробуй ще раз.'
+              : 'The order could not be saved. Try again.'
+          }}
+        </p>
+        <button class="shop-primary" type="submit" :disabled="submitting">{{ words.pay }}</button>
         <button type="button" @click="panel = 'cart'">{{ words.cart }}</button>
       </form>
       <div v-else class="shop-empty">
         <p role="status">{{ orderNumber }}</p>
         <p>{{ words.grand }} · {{ price(orderTotal) }}</p>
+        <a
+          v-if="signedIn"
+          class="shop-play"
+          href="/shop/orders"
+          @click.prevent="go('/shop/orders')"
+          >{{ language === 'uk' ? 'Мої замовлення' : 'My orders' }}</a
+        >
         <button type="button" @click="modal?.close()">{{ words.back }}</button>
       </div>
     </dialog>

@@ -61,9 +61,10 @@ export async function registerWeb(app: FastifyInstance, root = resolve('dist/web
       const { html, indexable } = pageHtml(template, path, origin);
       const known =
         !!publicPages[path] ||
-        /^\/(login|register|forgot-password|reset-password|verify-email|account|settings|friends|notifications)$/.test(
+        /^\/(login|register|forgot-password|reset-password|verify-email|account|settings|friends|notifications|privacy|shop\/(orders|manage))$/.test(
           path,
         ) ||
+        /^\/poker(?:\/[a-f0-9]{24})?$/.test(path) ||
         /^\/(profile|join|play|learn)\/[a-zA-Z0-9_/-]+$/.test(path);
       return reply
         .code(known ? 200 : 404)

@@ -14,6 +14,7 @@ export const registerSchema = z
       .regex(/^[a-zA-Z0-9_]+$/)
       .transform((v) => v.toLowerCase()),
     password: z.string().min(12).max(128),
+    privacyAccepted: z.literal(true),
   })
   .strict();
 export const loginSchema = z

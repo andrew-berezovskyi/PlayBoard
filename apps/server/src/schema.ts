@@ -3,6 +3,8 @@ export const users = pgTable('users', {
   id: uuid().defaultRandom().primaryKey(),
   email: text().notNull().unique(),
   username: text().notNull().unique(),
+  privacyVersion: text('privacy_version'),
+  privacyAcceptedAt: timestamp('privacy_accepted_at', { withTimezone: true }),
   passwordHash: text('password_hash').notNull(),
   emailVerified: boolean('email_verified').default(false).notNull(),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),

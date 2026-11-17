@@ -21,6 +21,7 @@ test('verified player uploads photos, saves appearance and country, and recovers
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto('/register');
+  await page.locator('input[name=privacyAccepted]').check();
   await page.getByLabel('Email address', { exact: true }).fill(email);
   await page.getByLabel('Username', { exact: true }).fill(username);
   await page.getByLabel('Password', { exact: true }).fill(password);

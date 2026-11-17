@@ -4,6 +4,7 @@ describe('untrusted contracts', () => {
   it('normalizes identity and rejects weak passwords', () => {
     expect(
       registerSchema.parse({
+        privacyAccepted: true,
         email: 'Player@EXAMPLE.COM',
         username: 'Player_1',
         password: 'A long test passphrase',

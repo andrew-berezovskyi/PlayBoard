@@ -36,6 +36,7 @@ const envSchema = z.object({
         'http://localhost:5173,http://127.0.0.1:5173,http://localhost:4173,http://127.0.0.1:4173',
     ),
   MAIL_TRANSPORT: z.enum(['outbox', 'smtp', 'brevo']).default('outbox'),
+  SHOP_ADMIN_EMAILS: z.string().default(''),
   BREVO_API_KEY: z.string().optional(),
   MAIL_FROM_EMAIL: z.email().optional(),
   SMTP_HOST: z.string().default('127.0.0.1'),

@@ -135,5 +135,5 @@ const entries: Omit<Product, 'image'>[] = [
 ];
 export const products: Product[] = entries.map((item) => ({
   ...item,
-  image: '/shop/' + item.id + '.svg',
+  image: '/shop/' + item.id + (['case', 'wayline'].includes(item.id) ? '.svg' : '.webp'),
 }));
