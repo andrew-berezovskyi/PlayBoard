@@ -18,12 +18,21 @@ const category = ref<Category | 'all'>('all');
 const sort = ref('default');
 const cart = ref(readCart());
 const modal = ref<HTMLDialogElement | null>(null);
+const panelHeading = ref<HTMLHeadingElement | null>(null);
 const panel = ref<'cart' | 'checkout' | 'success'>('cart');
 const announcement = ref('');
 const recipient = ref('');
 const city = ref('');
 const branch = ref('');
 const orderNumber = ref('');
+const orderTotal = ref(0);
+watch(
+  panel,
+  () => {
+    if (modal.value?.open) panelHeading.value?.focus();
+  },
+  { flush: 'post' },
+);
 const demoBranches = {
   Kyiv: { name: { uk: 'Київ', en: 'Kyiv' }, branches: [1, 7, 15] },
   Lviv: { name: { uk: 'Львів', en: 'Lviv' }, branches: [2, 5, 12] },
@@ -121,7 +130,9 @@ function order() {
     !points.value.includes(Number(branch.value))
   )
     return;
-  orderNumber.value = 'PB-' + crypto.randomUUID().slice(0, 8).toUpperCase();
+  const random = crypto.getRandomValues(new Uint32Array(1))[0];
+  orderNumber.value = 'PB-' + random.toString(16).padStart(8, '0').toUpperCase();
+  orderTotal.value = total.value + shipping.value;
   cart.value = {};
   recipient.value = '';
   city.value = '';
@@ -193,7 +204,7 @@ function order() {
     </div>
     <dialog ref="modal" class="shop-dialog" aria-labelledby="shop-dialog-title">
       <header class="shop-dialog-head">
-        <h2 id="shop-dialog-title">
+        <h2 id="shop-dialog-title" ref="panelHeading" tabindex="-1">
           {{ panel === 'cart' ? words.cart : panel === 'checkout' ? words.checkout : words.order }}
         </h2>
         <button type="button" :aria-label="words.close" @click="modal?.close()">×</button>
@@ -270,6 +281,7 @@ function order() {
       </form>
       <div v-else class="shop-empty">
         <p role="status">{{ orderNumber }}</p>
+        <p>{{ words.grand }} · {{ price(orderTotal) }}</p>
         <button type="button" @click="modal?.close()">{{ words.back }}</button>
       </div>
     </dialog>

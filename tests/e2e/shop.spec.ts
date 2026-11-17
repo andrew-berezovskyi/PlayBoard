@@ -3,7 +3,9 @@ import { expect, test } from '@playwright/test';
 test('Vue shop filters and sorts products, persists quantities and validates demo checkout', async ({
   page,
 }) => {
-  await page.route('**/api/**', (route) => route.fulfill({ status: 503, json: { error: 'TEST_OFFLINE' } }));
+  await page.route('**/api/**', (route) =>
+    route.fulfill({ status: 503, json: { error: 'TEST_OFFLINE' } }),
+  );
   await page.addInitScript(() => localStorage.setItem('plyvra-language', 'uk'));
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto('/');
