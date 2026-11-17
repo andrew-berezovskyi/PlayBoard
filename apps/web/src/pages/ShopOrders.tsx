@@ -1,11 +1,12 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { api } from '../api';
+import { api, ApiError } from '../api';
 import {
-  transitions,
   pickupPoints,
-  type ShopOrder,
+  shopStatuses,
+  transitions,
+  type ManagedShopOrder,
   type ShopStatus,
 } from '../../../../packages/shared/src/shop-orders';
 
@@ -24,51 +25,83 @@ const statuses = {
   },
 };
 
+type Payment = { data: string; signature: string };
+const orderNumber = (id: string) => 'PB-' + id.slice(0, 8).toUpperCase();
+
 export default function ShopOrders({ admin = false }: { admin?: boolean }) {
   const { i18n, t } = useTranslation();
   const lang = i18n.language === 'uk' ? 'uk' : 'en';
   const uk = lang === 'uk';
-  const [orders, setOrders] = useState<ShopOrder[] | null>(null);
+  const [orders, setOrders] = useState<ManagedShopOrder[] | null>(null);
   const [allowed, setAllowed] = useState(false);
-  const [error, setError] = useState(false);
+  const [error, setError] = useState('');
   const [updateError, setUpdateError] = useState(false);
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState<string | null>(null);
   const [revision, setRevision] = useState(0);
+  const [status, setStatus] = useState<ShopStatus | ''>('');
+  const [search, setSearch] = useState('');
+  const [payment, setPayment] = useState<Payment | null>(null);
+  const form = useRef<HTMLFormElement>(null);
   const path = admin ? '/shop/admin/orders' : '/shop/orders';
   useEffect(() => {
-    let cancelled = false;
-    void api<{ orders: ShopOrder[]; admin?: boolean }>(path).then(
-      (result) => {
-        if (cancelled) return;
+    let active = true;
+    let timer: ReturnType<typeof setTimeout>;
+    async function load() {
+      try {
+        const result = await api<{ orders: ManagedShopOrder[]; admin?: boolean }>(path);
+        if (!active) return;
         setOrders(result.orders);
-        setAllowed(!!result.admin);
-        setError(false);
-      },
-      () => {
-        if (cancelled) return;
-        setOrders(null);
-        setAllowed(false);
-        setError(true);
-      },
-    );
+        setAllowed(Boolean(result.admin));
+        setError('');
+        if (
+          admin ||
+          result.orders.some(
+            (order) => order.payment_status === 'pending' && order.status !== 'cancelled',
+          )
+        )
+          timer = setTimeout(() => {
+            if (active) void load();
+          }, 10000);
+      } catch (cause) {
+        if (!active) return;
+        const code = cause instanceof ApiError ? cause.code : 'UNKNOWN';
+        setError(code);
+        if (code !== 'UNAUTHORIZED' && code !== 'FORBIDDEN')
+          timer = setTimeout(() => {
+            if (active) void load();
+          }, 10000);
+      }
+    }
+    void load();
     return () => {
-      cancelled = true;
+      active = false;
+      clearTimeout(timer);
     };
-  }, [path, revision]);
+  }, [path, revision, admin]);
+  useEffect(() => {
+    if (payment) form.current?.requestSubmit();
+  }, [payment]);
   function refresh() {
     setUpdateError(false);
     setRevision((value) => value + 1);
   }
-  async function checkPayment(id: string) {
-    setBusy(true);
+  async function act(order: ManagedShopOrder, next?: ShopStatus) {
+    setBusy(order.id);
     setUpdateError(false);
     try {
-      await api('/shop/payment/status', { id });
+      if (next)
+        await api('/shop/admin/status', { id: order.id, before: order.status, status: next });
+      else {
+        const result = await api<{ payment: Payment | null }>('/shop/payment/checkout', {
+          id: order.id,
+        });
+        if (result.payment) setPayment(result.payment);
+      }
       refresh();
     } catch {
       setUpdateError(true);
     } finally {
-      setBusy(false);
+      setBusy(null);
     }
   }
   const money = new Intl.NumberFormat(uk ? 'uk-UA' : 'en-UA', {
@@ -76,23 +109,31 @@ export default function ShopOrders({ admin = false }: { admin?: boolean }) {
     currency: 'UAH',
     maximumFractionDigits: 0,
   });
-  async function update(order: ShopOrder, status: ShopStatus) {
-    setBusy(true);
-    setUpdateError(false);
-    try {
-      await api('/shop/admin/status', { id: order.id, before: order.status, status });
-    } catch {
-      setUpdateError(true);
-    } finally {
-      setRevision((value) => value + 1);
-      setBusy(false);
-    }
-  }
+  const filtered = orders?.filter(
+    (order) =>
+      (!status || order.status === status) &&
+      orderNumber(order.id).toLowerCase().includes(search.trim().toLowerCase()),
+  );
   return (
-    <section className="shop-document">
-      <Link className="text-link" to="/shop">
-        {uk ? 'Магазин' : 'Shop'}
-      </Link>
+    <section className="shop-document shop-orders">
+      <nav
+        className="control-row shop-order-nav"
+        aria-label={uk ? 'Навігація магазину' : 'Shop navigation'}
+      >
+        <Link className="button secondary" to="/shop">
+          {uk ? 'До магазину' : 'Back to shop'}
+        </Link>
+        {admin && (
+          <Link className="button secondary" to="/shop/orders">
+            {uk ? 'Мої замовлення' : 'My orders'}
+          </Link>
+        )}
+        {!admin && allowed && (
+          <Link className="button secondary" to="/shop/manage">
+            {uk ? 'Керувати замовленнями' : 'Manage orders'}
+          </Link>
+        )}
+      </nav>
       <h1>
         {admin
           ? uk
@@ -102,68 +143,157 @@ export default function ShopOrders({ admin = false }: { admin?: boolean }) {
             ? 'Мої замовлення'
             : 'My orders'}
       </h1>
-      {allowed && (
-        <Link className="button secondary" to="/shop/manage">
-          {uk ? 'Керування замовленнями' : 'Manage orders'}
+      {admin && orders && (
+        <div className="shop-order-filters">
+          <label>
+            {uk ? 'Номер замовлення' : 'Order number'}
+            <input
+              type="search"
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+            />
+          </label>
+          <label htmlFor="shop-order-status-filter">
+            {uk ? 'Статус' : 'Status'}
+            <select
+              id="shop-order-status-filter"
+              aria-label={uk ? 'Статус' : 'Status'}
+              value={status}
+              onChange={(event) => setStatus(event.target.value as ShopStatus | '')}
+            >
+              <option value="">{uk ? 'Усі статуси' : 'All statuses'}</option>
+              {shopStatuses.map((key) => (
+                <option key={key} value={key}>
+                  {statuses[lang][key]}
+                </option>
+              ))}
+            </select>
+          </label>
+          <button className="button secondary" onClick={refresh}>
+            {uk ? 'Оновити список' : 'Refresh list'}
+          </button>
+        </div>
+      )}
+      {error && (
+        <p role="alert">
+          {error === 'FORBIDDEN'
+            ? uk
+              ? 'Цей розділ доступний адміністраторам магазину.'
+              : 'This section is available to shop administrators.'
+            : error === 'UNAUTHORIZED'
+              ? uk
+                ? 'Увійди, щоб переглянути замовлення.'
+                : 'Sign in to view orders.'
+              : uk
+                ? 'Не вдалося завантажити замовлення.'
+                : 'Unable to load orders.'}
+        </p>
+      )}
+      {error === 'UNAUTHORIZED' && (
+        <Link className="button primary" to="/login?next=shop">
+          {t('auth.login')}
         </Link>
       )}
-      <button className="button secondary" onClick={refresh}>
-        {uk ? 'Оновити статуси' : 'Refresh statuses'}
-      </button>
-      {(error || updateError) && (
+      {error && error !== 'UNAUTHORIZED' && error !== 'FORBIDDEN' && (
+        <button className="button secondary" onClick={refresh}>
+          {uk ? 'Спробувати ще раз' : 'Try again'}
+        </button>
+      )}
+      {updateError && (
         <p role="alert">
           {uk
-            ? 'Не вдалося отримати або оновити замовлення.'
-            : 'The orders could not be loaded or updated.'}{' '}
+            ? 'Не вдалося оновити замовлення. Спробуй ще раз.'
+            : 'Unable to update the order. Try again.'}
         </p>
       )}
       {!error && !orders && <p role="status">{t('common.loading')}</p>}
-      {orders?.length === 0 && <p>{uk ? 'Ще немає замовлень.' : 'No orders yet.'}</p>}
-      {orders?.map((order) => (
-        <article key={order.id} className="shop-order-entry">
-          <h2>PB-{order.id.slice(0, 8).toUpperCase()}</h2>
-          <p>
-            {statuses[lang][order.status]} · {new Date(order.created_at).toLocaleDateString(lang)} ·{' '}
-            {pickupPoints[order.city].name[lang]} № {order.branch}
-          </p>
-          <ul>
-            {order.items.map((item) => (
-              <li key={item.id}>
-                {item.name[lang]} × {item.quantity}
-              </li>
-            ))}
-          </ul>
-          <strong>{money.format(order.subtotal + order.shipping)}</strong>
-          {order.payment_status === 'verified' && (
-            <p>{uk ? 'Тестову оплату підтверджено' : 'Test payment verified'}</p>
-          )}
-          {!admin && order.payment_status === 'pending' && (
+      {filtered?.length === 0 && <p>{uk ? 'Замовлень не знайдено.' : 'No orders found.'}</p>}
+      {payment && (
+        <form ref={form} action="https://www.liqpay.ua/api/3/checkout" method="post" hidden>
+          <input type="hidden" name="data" value={payment.data} readOnly />
+          <input type="hidden" name="signature" value={payment.signature} readOnly />
+        </form>
+      )}
+      {filtered?.map((order) => {
+        const legacyCity = Object.hasOwn(pickupPoints, order.city)
+          ? pickupPoints[order.city as keyof typeof pickupPoints].name[lang]
+          : order.city;
+        const details = order.branch_label ?? (uk ? 'відділення № ' : 'branch No. ') + order.branch;
+        const pending = order.payment_status === 'pending' && order.status !== 'cancelled';
+        return (
+          <article key={order.id} className="shop-order-entry">
+            <header className="shop-order-header">
+              <div>
+                <h2>{orderNumber(order.id)}</h2>
+                <time dateTime={order.created_at}>
+                  {new Date(order.created_at).toLocaleDateString(lang)}
+                </time>
+              </div>
+              <span className="shop-status">{statuses[lang][order.status]}</span>
+              <strong>{money.format(order.subtotal + order.shipping)}</strong>
+            </header>
             <p>
+              {legacyCity} · {details}
+            </p>
+            <ul>
+              {order.items.map((item) => (
+                <li key={item.id}>
+                  {item.name[lang]} × {item.quantity}
+                </li>
+              ))}
+            </ul>
+            {order.payment_status === 'verified' && (
+              <p className="shop-pay-status">{uk ? 'Оплачено через LiqPay' : 'Paid with LiqPay'}</p>
+            )}
+            {pending && (
+              <p className="shop-pay-status">{uk ? 'Очікує оплати' : 'Awaiting payment'}</p>
+            )}
+            {!admin && pending && (
               <button
                 className="button secondary"
-                disabled={busy}
-                onClick={() => void checkPayment(order.id)}
+                disabled={busy !== null}
+                onClick={() => void act(order)}
               >
-                {uk ? 'Перевірити тестову оплату' : 'Check test payment'}
+                {uk ? 'Оплатити через LiqPay' : 'Pay with LiqPay'}
               </button>
-            </p>
-          )}
-          {admin && (
-            <div className="shop-order-controls">
-              {transitions[order.status].map((status) => (
-                <button
-                  key={status}
-                  className="button secondary"
-                  disabled={busy}
-                  onClick={() => void update(order, status)}
-                >
-                  {statuses[lang][status]}
-                </button>
-              ))}
-            </div>
-          )}
-        </article>
-      ))}
+            )}
+            {admin && (
+              <>
+                {(order.recipient_name || order.recipient_phone) && (
+                  <details className="shop-order-contact">
+                    <summary>{uk ? 'Дані отримувача' : 'Recipient details'}</summary>
+                    <p>
+                      {order.recipient_name} · {order.recipient_phone}
+                    </p>
+                  </details>
+                )}
+                <div className="control-row shop-order-controls">
+                  {transitions[order.status].map((next) => (
+                    <button
+                      key={next}
+                      className="button secondary"
+                      disabled={busy !== null}
+                      onClick={() => void act(order, next)}
+                    >
+                      {next === 'processing'
+                        ? uk
+                          ? 'Взяти в обробку'
+                          : 'Start processing'
+                        : next === 'completed'
+                          ? uk
+                            ? 'Завершити'
+                            : 'Complete order'
+                          : uk
+                            ? 'Скасувати'
+                            : 'Cancel order'}
+                    </button>
+                  ))}
+                </div>
+              </>
+            )}
+          </article>
+        );
+      })}
     </section>
   );
 }

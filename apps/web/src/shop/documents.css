@@ -26,6 +26,44 @@
   margin-top: 0;
   font-size: 1.1rem;
 }
+.shop-order-nav {
+  margin-bottom: 22px;
+}
+.shop-order-header {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+}
+.shop-order-header > div {
+  margin-inline-end: auto;
+}
+.shop-order-header h2 {
+  margin-bottom: 2px;
+}
+.shop-order-header time,
+.shop-pay-status {
+  color: var(--muted);
+}
+.shop-status {
+  padding: 4px 9px;
+  border-radius: 7px;
+  background: var(--selected);
+}
+.shop-order-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 12px;
+}
+.shop-order-filters label {
+  display: grid;
+  flex: 1 1 180px;
+  gap: 6px;
+}
+.shop-order-contact summary {
+  cursor: pointer;
+}
 .shop-order-controls {
   display: flex;
   flex-wrap: wrap;

@@ -6,7 +6,7 @@ import { useSession } from '../session';
 import { Logo, Icon } from '../components';
 import type { UserView } from '../../../../packages/shared/src/contracts';
 export default function Auth() {
-  const { pathname, hash } = useLocation();
+  const { pathname, hash, search } = useLocation();
   const navigate = useNavigate();
   const { t, i18n } = useTranslation();
   const uk = i18n.language === 'uk';
@@ -55,12 +55,15 @@ export default function Auth() {
       const result = await api<{ user?: UserView; mailDelivered?: boolean }>(`/auth/${mode}`, body);
       if (result.user) {
         setUser(result.user);
-        navigate('/account', {
-          state: {
-            message: register ? (result.mailDelivered ? 'checkMail' : 'mailFailed') : undefined,
+        navigate(
+          login && new URLSearchParams(search).get('next') === 'shop' ? '/shop' : '/account',
+          {
+            state: {
+              message: register ? (result.mailDelivered ? 'checkMail' : 'mailFailed') : undefined,
+            },
+            replace: true,
           },
-          replace: true,
-        });
+        );
       } else {
         setSuccess(forgot ? 'sent' : verify ? 'verified' : 'resetDone');
         if (reset) setUser(null);

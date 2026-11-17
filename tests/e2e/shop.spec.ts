@@ -3,9 +3,53 @@ import { expect, test } from '@playwright/test';
 test('Vue shop filters and sorts products, persists quantities and validates demo checkout', async ({
   page,
 }) => {
-  await page.route('**/api/**', (route) =>
-    route.fulfill({ status: 503, json: { error: 'TEST_OFFLINE' } }),
-  );
+  await page.route('**/api/**', (route) => {
+    const path = new URL(route.request().url()).pathname;
+    if (path === '/api/auth/me')
+      return route.fulfill({
+        json: {
+          user: {
+            id: 'shop-fixture',
+            username: 'shopper',
+            email: 'shopper@example.test',
+            emailVerified: true,
+          },
+        },
+      });
+    if (path === '/api/shop/cities')
+      return route.fulfill({
+        json: {
+          cities: [
+            { ref: 'Kyiv', label: 'Київ', shipping: 80 },
+            { ref: 'Lviv', label: 'Львів', shipping: 95 },
+          ],
+          more: false,
+        },
+      });
+    if (path.startsWith('/api/shop/pickup/')) {
+      const lviv = path.endsWith('/Lviv');
+      return route.fulfill({
+        json: {
+          cityLabel: lviv ? 'Львів' : 'Київ',
+          shipping: lviv ? 95 : 80,
+          points: [{ ref: lviv ? '2' : '7', number: lviv ? 2 : 7, label: lviv ? '№ 2' : '№ 7' }],
+          more: false,
+        },
+      });
+    }
+    if (path === '/api/shop/orders' && route.request().method() === 'POST') {
+      const input = route.request().postDataJSON();
+      expect(input.recipientName).toBe('Іван Петренко');
+      expect(input.recipientPhone).toBe('+380671234567');
+      return route.fulfill({
+        json: {
+          order: { id: '0596a234-0000-4000-8000-000000000000', subtotal: 1990, shipping: 80 },
+          payment: null,
+        },
+      });
+    }
+    return route.fulfill({ status: 503, json: { error: 'TEST_OFFLINE' } });
+  });
   await page.addInitScript(() => localStorage.setItem('plyvra-language', 'uk'));
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto('/');
@@ -63,8 +107,14 @@ test('Vue shop filters and sorts products, persists quantities and validates dem
   await dialog.getByRole('button', { name: 'Оформити замовлення' }).click();
   const pay = dialog.getByRole('button', { name: 'Підтвердити замовлення' });
   await pay.click();
-  await expect(dialog.getByLabel('Ім’я отримувача')).toBeFocused();
-  await dialog.getByLabel('Ім’я отримувача').fill('Тестовий покупець');
+  await expect(dialog.getByLabel('ПІБ отримувача')).toBeFocused();
+  await expect(dialog.getByLabel('ПІБ отримувача')).toHaveAttribute(
+    'autocomplete',
+    'shipping name',
+  );
+  await dialog.getByLabel('ПІБ отримувача').fill('Іван Петренко');
+  await dialog.getByLabel('Номер телефону').fill('067 123 45 67');
+  await dialog.getByLabel('Пошук населеного пункту').fill('Ль');
   await dialog.getByLabel('Місто').selectOption('Lviv');
   await dialog.getByLabel('Відділення').selectOption('2');
   await dialog.getByLabel('Місто').selectOption('Kyiv');

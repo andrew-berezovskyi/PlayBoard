@@ -9,7 +9,13 @@ import {
   type Product,
 } from '../../../../packages/shared/src/shop-catalog';
 import { api } from '../api';
-import { pickupPoints, type ShopOrder } from '../../../../packages/shared/src/shop-orders';
+import {
+  normalizePhone,
+  recipientPattern,
+  type DeliveryCity,
+  type DeliveryPage,
+  type ShopOrder,
+} from '../../../../packages/shared/src/shop-orders';
 import { copy } from './copy';
 import './shop.css';
 
@@ -31,9 +37,18 @@ const panelHeading = ref<HTMLHeadingElement | null>(null);
 const panel = ref<'cart' | 'checkout' | 'success'>('cart');
 const announcement = ref('');
 const recipient = ref('');
+const phone = ref('');
+const cityQuery = ref('');
+const cityPage = ref(1);
+const cities = ref<DeliveryCity[]>([]);
+const moreCities = ref(false);
 const city = ref('');
+const pointPage = ref(1);
+const pendingCity = ref(false);
+const pendingPoints = ref(false);
+const deliveryError = ref(false);
 const branch = ref('');
-const available = ref<{ number: number; label: string }[] | null>(null);
+const delivery = ref<DeliveryPage | null>(null);
 const payment = ref<{ data: string; signature: string } | null>(null);
 const orderNumber = ref('');
 const orderTotal = ref(0);
@@ -48,32 +63,65 @@ watch(
   },
   { flush: 'post' },
 );
-const demoBranches = pickupPoints;
-const points = computed(
-  () =>
-    available.value ??
-    (demoBranches[city.value as keyof typeof demoBranches]?.branches ?? []).map((number) => ({
-      number,
-      label: '№ ' + number,
-    })),
-);
-watch(city, (value, _before, onCleanup) => {
-  branch.value = '';
-  available.value = null;
-  if (!value) return;
-  let current = true;
+const points = computed(() => delivery.value?.points ?? []);
+watch([cityQuery, cityPage], ([term, page], _before, onCleanup) => {
+  city.value = '';
+  cities.value = [];
+  moreCities.value = false;
+  deliveryError.value = false;
+  pendingCity.value = false;
+  if (term.length < 2) return;
+  pendingCity.value = true;
+  let active = true;
+  const timer = setTimeout(() => {
+    void api<{ cities: DeliveryCity[]; more: boolean }>(
+      '/shop/cities?' + new URLSearchParams({ q: term, page: String(page) }),
+    )
+      .then(
+        (result) => {
+          if (!active) return;
+          cities.value = result.cities;
+          moreCities.value = result.more;
+        },
+        () => {
+          if (active) deliveryError.value = true;
+        },
+      )
+      .finally(() => {
+        if (active) pendingCity.value = false;
+      });
+  }, 250);
   onCleanup(() => {
-    current = false;
+    active = false;
+    clearTimeout(timer);
   });
-  void api<{ connected: boolean; points: { number: number; label: string }[] }>(
-    '/shop/pickup/' + value,
-  )
-    .then((result) => {
-      if (!current || !result.connected) return;
-      available.value = result.points;
-      if (!result.points.some((point) => point.number === Number(branch.value))) branch.value = '';
-    })
-    .catch(() => {});
+});
+watch(city, () => {
+  pointPage.value = 1;
+});
+watch([city, pointPage], ([value, page], _before, onCleanup) => {
+  branch.value = '';
+  delivery.value = null;
+  pendingPoints.value = false;
+  if (!value) return;
+  deliveryError.value = false;
+  pendingPoints.value = true;
+  let active = true;
+  void api<DeliveryPage>('/shop/pickup/' + encodeURIComponent(value) + '?page=' + page)
+    .then(
+      (result) => {
+        if (active) delivery.value = result;
+      },
+      () => {
+        if (active) deliveryError.value = true;
+      },
+    )
+    .finally(() => {
+      if (active) pendingPoints.value = false;
+    });
+  onCleanup(() => {
+    active = false;
+  });
 });
 
 function readCart(): Record<string, number> {
@@ -122,7 +170,10 @@ const lines = computed(() =>
 const count = computed(() => lines.value.reduce((sum, line) => sum + line.quantity, 0));
 const total = computed(() => lines.value.reduce((sum, line) => sum + line.subtotal, 0));
 const shipping = computed(
-  () => pickupPoints[city.value as keyof typeof pickupPoints]?.shipping ?? 0,
+  () =>
+    delivery.value?.shipping ??
+    cities.value.find((entry) => entry.ref === city.value)?.shipping ??
+    0,
 );
 const formatter = computed(
   () =>
@@ -157,49 +208,55 @@ function openCart() {
   modal.value?.showModal();
 }
 async function order() {
-  if (
-    submitting.value ||
-    !lines.value.length ||
-    recipient.value.trim().length < 2 ||
-    !points.value.some((point) => point.number === Number(branch.value))
-  )
-    return;
-  const random = crypto.getRandomValues(new Uint32Array(1))[0];
-  orderNumber.value = 'PB-' + random.toString(16).padStart(8, '0').toUpperCase();
-  orderTotal.value = total.value + shipping.value;
+  const name = recipient.value.trim().replace(/\s+/g, ' ');
+  const number = normalizePhone(phone.value);
+  if (submitting.value || !props.signedIn || !lines.value.length) return;
   orderError.value = false;
-  payment.value = null;
-  if (props.signedIn) {
-    const details = {
-      city: city.value,
-      branch: Number(branch.value),
-      items: lines.value.map(({ product, quantity }) => ({ id: product.id, quantity })),
-    };
-    const key = JSON.stringify(details);
-    if (!attempt || attempt.key !== key) attempt = { key, id: crypto.randomUUID() };
-    submitting.value = true;
-    try {
-      const response = await api<{
-        order: ShopOrder;
-        payment: { data: string; signature: string } | null;
-      }>('/shop/orders', {
+  if (
+    !recipientPattern.test(name) ||
+    !number ||
+    !points.value.some((point) => point.ref === branch.value)
+  ) {
+    orderError.value = true;
+    return;
+  }
+  const details = {
+    cityRef: city.value,
+    branchRef: branch.value,
+    branchPage: pointPage.value,
+    recipientName: name,
+    recipientPhone: number,
+    items: lines.value.map(({ product, quantity }) => ({ id: product.id, quantity })),
+  };
+  const key = JSON.stringify(details);
+  if (!attempt || attempt.key !== key) attempt = { key, id: crypto.randomUUID() };
+  submitting.value = true;
+  try {
+    const response = await api<{
+      order: ShopOrder;
+      payment: { data: string; signature: string } | null;
+    }>(
+      '/shop/orders',
+      {
         ...details,
         requestId: attempt.id,
-      });
-      const { order } = response;
-      payment.value = response.payment;
-      orderNumber.value = 'PB-' + order.id.slice(0, 8).toUpperCase();
-      orderTotal.value = order.subtotal + order.shipping;
-      attempt = undefined;
-    } catch {
-      orderError.value = true;
-      return;
-    } finally {
-      submitting.value = false;
-    }
+      },
+      22000,
+    );
+    payment.value = response.payment;
+    orderNumber.value = 'PB-' + response.order.id.slice(0, 8).toUpperCase();
+    orderTotal.value = response.order.subtotal + response.order.shipping;
+    attempt = undefined;
+  } catch {
+    orderError.value = true;
+    return;
+  } finally {
+    submitting.value = false;
   }
   cart.value = {};
   recipient.value = '';
+  phone.value = '';
+  cityQuery.value = '';
   city.value = '';
   panel.value = 'success';
 }
@@ -305,42 +362,89 @@ async function order() {
             <span>{{ words.total }}</span
             ><strong>{{ price(total) }}</strong>
           </div>
-          <button class="shop-primary shop-wide" type="button" @click="panel = 'checkout'">
+          <a
+            v-if="!signedIn"
+            class="button primary shop-wide"
+            href="/login?next=shop"
+            @click.prevent="go('/login?next=shop')"
+            >{{ words.signIn }}</a
+          >
+          <button v-else class="shop-primary shop-wide" type="button" @click="panel = 'checkout'">
             {{ words.checkout }}
           </button>
         </template>
       </template>
       <form v-else-if="panel === 'checkout'" class="shop-form" @submit.prevent="order">
-        <p class="shop-demo">{{ words.demo }}</p>
         <label
-          >{{ words.fullName
-          }}<input
+          >{{ words.fullName }}
+          <input
             v-model.trim="recipient"
-            type="text"
-            :placeholder="words.demoName"
-            autocomplete="off"
-            minlength="2"
-            maxlength="80"
+            autocomplete="shipping name"
+            minlength="3"
+            maxlength="100"
             required
-        /></label>
+          />
+        </label>
         <label
-          >{{ words.city
-          }}<select v-model="city" required>
+          >{{ words.phone }}
+          <input
+            v-model.trim="phone"
+            type="tel"
+            autocomplete="shipping tel"
+            maxlength="30"
+            required
+          />
+        </label>
+        <label
+          >{{ words.citySearch }}
+          <input
+            v-model.trim="cityQuery"
+            type="search"
+            maxlength="80"
+            autocomplete="off"
+            @input="cityPage = 1"
+          />
+        </label>
+        <label
+          >{{ words.city }}
+          <select v-model="city" required :disabled="!cities.length">
             <option value="" disabled>{{ words.choose }}</option>
-            <option v-for="(item, key) in demoBranches" :key="key" :value="key">
-              {{ item.name[language] }}
+            <option v-for="item in cities" :key="item.ref" :value="item.ref">
+              {{ item.label }}{{ item.region ? ' · ' + item.region : '' }}
             </option>
-          </select></label
-        >
+          </select>
+        </label>
+        <div v-if="cityPage > 1 || moreCities" class="control-row">
+          <button type="button" :disabled="cityPage === 1" @click="cityPage--">
+            {{ words.previous }}
+          </button>
+          <button type="button" :disabled="!moreCities" @click="cityPage++">
+            {{ words.next }}
+          </button>
+        </div>
         <label
-          >{{ words.branch
-          }}<select v-model="branch" required :disabled="!city">
+          >{{ words.branch }}
+          <select v-model="branch" required :disabled="!points.length">
             <option value="" disabled>{{ words.choose }}</option>
-            <option v-for="point in points" :key="point.number" :value="String(point.number)">
+            <option v-for="point in points" :key="point.ref" :value="point.ref">
               {{ point.label }}
             </option>
-          </select></label
-        >
+          </select>
+        </label>
+        <div v-if="pointPage > 1 || delivery?.more" class="control-row">
+          <button type="button" :disabled="pointPage === 1" @click="pointPage--">
+            {{ words.previous }}
+          </button>
+          <button type="button" :disabled="!delivery?.more" @click="pointPage++">
+            {{ words.next }}
+          </button>
+        </div>
+        <p v-if="pendingCity || pendingPoints" role="status">{{ words.loading }}</p>
+        <p v-else-if="deliveryError" role="alert">{{ words.deliveryError }}</p>
+        <p v-else-if="cityQuery.length >= 2 && !cities.length" role="status">
+          {{ words.noCities }}
+        </p>
+        <p v-else-if="city && !points.length" role="status">{{ words.noPoints }}</p>
         <div class="shop-total">
           <span>{{ words.delivery }}</span
           ><span>{{ city ? price(shipping) : '—' }}</span>
@@ -352,21 +456,21 @@ async function order() {
         <p v-if="orderError" role="alert">
           {{
             language === 'uk'
-              ? 'Замовлення не збережено. Спробуй ще раз.'
-              : 'The order could not be saved. Try again.'
+              ? 'Перевір ПІБ, номер українського телефону й пункт видачі. Якщо дані правильні, спробуй ще раз.'
+              : 'Check your full name, Ukrainian phone number and pickup point. If they are correct, try again.'
           }}
         </p>
         <button class="shop-primary" type="submit" :disabled="submitting">{{ words.pay }}</button>
         <button type="button" @click="panel = 'cart'">{{ words.cart }}</button>
       </form>
-      <div v-else class="shop-empty">
+      <div v-else class="shop-empty shop-confirmation">
         <p role="status">{{ orderNumber }}</p>
         <p>{{ words.grand }} · {{ price(orderTotal) }}</p>
         <form v-if="payment" action="https://www.liqpay.ua/api/3/checkout" method="post">
           <input type="hidden" name="data" :value="payment.data" />
           <input type="hidden" name="signature" :value="payment.signature" />
           <button type="submit" class="shop-primary">
-            {{ language === 'uk' ? 'Тестова оплата LiqPay' : 'LiqPay test payment' }}
+            {{ language === 'uk' ? 'Оплатити через LiqPay' : 'Pay with LiqPay' }}
           </button>
         </form>
         <a

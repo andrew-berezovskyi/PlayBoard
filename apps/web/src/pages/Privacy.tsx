@@ -11,7 +11,7 @@ const uk = [
   ],
   [
     'Замовлення',
-    'Магазин працює в навчальному режимі. Списання коштів і відправлення не відбуваються. Для історії замовлень зберігаються позиції, суми, місто й обране відділення. Власник бачить свої замовлення, а уповноважений адміністратор може змінювати їхні статуси. LiqPay Sandbox отримує номер і суму замовлення для тестової оплати. Запит до довідника Нової пошти містить назву міста.',
+    'Магазин працює в навчальному режимі. Списання коштів і відправлення не відбуваються. Для оформлення зберігаються ПІБ і телефон отримувача, позиції, суми, населений пункт і пункт видачі. Контактні дані доступні уповноваженим адміністраторам для обробки замовлення. Власник бачить свої замовлення, а адміністратор може змінювати їхні статуси. LiqPay Sandbox отримує номер і суму замовлення для тестової оплати. Запит до довідника Нової пошти містить пошуковий текст або ідентифікатор населеного пункту.',
   ],
   [
     'Інфраструктура та керування даними',
@@ -29,7 +29,7 @@ const en = [
   ],
   [
     'Orders',
-    'The store runs in a learning environment. It does not charge customers or ship products. Order history contains products, totals, the selected city and pickup point. Account holders can see their orders, and authorized staff can update order statuses. LiqPay Sandbox receives the order ID and amount for test payment. Nova Poshta receives the city name for pickup-point lookup.',
+    'The store runs in a learning environment. It does not charge customers or ship products. Orders store the recipient full name and phone, products, totals, the selected settlement and pickup point. Authorized administrators can view recipient details to process orders. Account holders can see their orders, and authorized staff can update order statuses. LiqPay Sandbox receives the order ID and amount for test payment. Nova Poshta receives the settlement search text or identifier for pickup-point lookup.',
   ],
   [
     'Infrastructure and data controls',

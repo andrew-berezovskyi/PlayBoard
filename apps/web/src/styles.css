@@ -319,6 +319,13 @@ main > section {
 .hero-copy h1 {
   margin-top: 22px;
 }
+.actions,
+.control-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 12px;
+}
 .hero .actions {
   display: flex;
   flex-wrap: wrap;
