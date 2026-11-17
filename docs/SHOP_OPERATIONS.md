@@ -1,6 +1,6 @@
 # Playboard shop operations
 
-The shop is a practice checkout. Its city and pickup-point list is illustrative. Enter sample names, as the checkout does not need a real recipient. Order records keep the cart, total and pickup selection for signed-in shoppers. Guest checkout stays in the current browser session. Customers can find signed-in orders under Shop → My orders.
+The shop is a practice checkout. Order records keep the cart, total and pickup selection for signed-in shoppers. Guest checkout stays in the current browser session. Customers can find signed-in orders under Shop → My orders. A verified account receives an order confirmation by email through the configured mail provider.
 
 ## Order administration
 
@@ -10,9 +10,9 @@ An administrator may move an order from Received to Processing, then Completed, 
 
 ## External services
 
-Automated payment and delivery are future integrations. LiqPay sandbox uses merchant test keys and does not charge test cards. Store test keys only in the server environment. Verify provider callbacks and compare amount, currency and order ID before marking a payment as accepted. Keep payment state separate from order handling.
+Set `LIQPAY_PUBLIC_KEY` and `LIQPAY_PRIVATE_KEY` in the server environment. Checkout requires both keys to have the `sandbox_` prefix. Signed-in shoppers can open the hosted checkout and verify the result in My orders. The server checks the sandbox status, merchant key, amount, currency and order ID with LiqPay. The test payment status stays separate from order handling.
 
-Nova Posta offers a free API key in its cabinet. Start with address and pickup-point lookup and keep sample orders separate from any shipment-creation endpoints. Live shipping uses the carrier's rates.
+Set `NOVA_POSHTA_API_KEY` in the server environment to use the carrier's pickup-point directory for Kyiv, Lviv, and Dnipro. The catalog uses sample points when the key is absent. Delivery prices are illustrative. The API integration only looks up locations. Real shipments, tracking numbers, and carrier billing require separate integration.
 
 - [LiqPay test documentation](https://www.liqpay.ua/doc/api/testing)
 - [Nova Posta API integration](https://novaposhta.ua/for-business/cooperation/integration/)

@@ -20,7 +20,7 @@ Designed for phones and desktops with CSS Grid/Flex, media queries, touch and ke
 
 ## Vue shop · Practical assignment 2
 
-[Open the shop](https://playboard-rc19.onrender.com/shop) for 12 branded board-game sets, accessories and merchandise. Vue 3 handles search, category filtering, sorting, cart quantities, totals and checkout. The browser restores the cart from localStorage. Checkout simulates pickup-point delivery and test payment.
+[Open the shop](https://playboard-rc19.onrender.com/shop) for 13 board-game sets, accessories and merchandise. Vue 3 handles search, category filtering, sorting, cart quantities, totals and checkout. The browser restores the cart from localStorage. Checkout supports Nova Poshta pickup-point lookup and LiqPay sandbox when configured.
 
 For the storefront alone, run `npm install` and `npm run dev:web`, then open [localhost:5173/shop](http://localhost:5173/shop). For the full platform use `npm run dev` with PostgreSQL as described below.
 
@@ -28,7 +28,7 @@ For the storefront alone, run `npm install` and `npm run dev:web`, then open [lo
 
 Signed-in shoppers can track their orders. Authorized staff can update order statuses. [Shop operations and photo credits](docs/SHOP_OPERATIONS.md) · [Privacy policy](https://playboard-rc19.onrender.com/privacy)
 
-A separate **Texas Hold’em** section supports private, two-player fixed-limit tables with virtual chips. A table can be reopened using the same browser identity while the server instance remains active. Inactive tables expire after an hour.
+**Texas Hold’em** supports private, two-player fixed-limit tables with virtual chips. Open Poker from the game library, or learn the rules in Learn. Tables are stored in PostgreSQL and can be reopened after navigation or a server restart. Inactive tables expire after 90 days.
 
 ## Under the hood
 
