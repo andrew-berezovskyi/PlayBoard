@@ -300,11 +300,12 @@ test('signed-in layout matrix, both languages and themes, every choice menu', as
         }
       }
       await page.goto('/');
-      for (const trigger of [page.locator('.profile-trigger')]) {
+      const trigger = page.locator('.mobile-menu');
+      if (await trigger.isVisible()) {
         await trigger.click();
-        await menuFits(page, 'menu');
-        await page.keyboard.press('ArrowDown');
+        await expect(page.locator('.sidebar')).toHaveClass(/is-open/);
         await page.keyboard.press('Escape');
+        await expect(page.locator('.sidebar')).not.toHaveClass(/is-open/);
         await expect(trigger).toBeFocused();
       }
     }

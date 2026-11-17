@@ -183,6 +183,16 @@ export function registerPoker(
         if (seat === -1) return reply.code(403).send({ error: 'FORBIDDEN' });
         if (room.endedBy === undefined && !room.hand?.stacks.includes(0)) {
           room.endedBy = seat as Seat;
+          if (room.hand) {
+            const hand = room.hand;
+            const winner = other(seat as Seat);
+            const chips = hand.stacks[0] + hand.stacks[1] + hand.pot + hand.bets[0] + hand.bets[1];
+            if (hand.winner === undefined) room.hands = (room.hands ?? 0) + 1;
+            hand.stacks = winner === 0 ? [chips, 0] : [0, chips];
+            hand.winner = winner;
+            hand.pot = 0;
+            hand.bets = [0, 0];
+          }
           room.version++;
           await save(client, code, room);
         }

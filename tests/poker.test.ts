@@ -83,7 +83,10 @@ describe('heads-up Hold’em', () => {
         url: url + '/resign',
         headers: headers('host'),
       });
-      expect(resigned.json()).toMatchObject({ endedBy: 0, hand: { moves: [], next: false } });
+      expect(resigned.json()).toMatchObject({
+        endedBy: 0,
+        hand: { moves: [], next: false, stacks: [0, 1000], pot: 0, bets: [0, 0] },
+      });
       const retry = await app.inject({
         method: 'POST',
         url: url + '/resign',
