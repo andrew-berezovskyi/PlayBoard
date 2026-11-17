@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { gameCatalog } from '../../../../packages/shared/src/contracts';
 import { GameCard } from '../components';
 import { Icon } from '../components';
+import { PokerArt } from '../PokerArt';
 import { PositionPreview } from '../PositionPreview';
 import { BoardCoordinates } from '../BoardCoordinates';
 import { useSession } from '../session';
@@ -12,7 +13,8 @@ export default function Games() {
   const { t } = useTranslation();
   const [search, setSearch] = useState('');
   const { user } = useSession();
-  const [selected, setSelected] = useState<GameId>('chess');
+  const [selected, setSelected] = useState<GameId | 'poker'>('chess');
+  const poker = selected === 'poker';
   const games = gameCatalog.filter((g) =>
     `${t(`games.${g.id}`)} ${g.id}`.toLowerCase().includes(search.toLowerCase()),
   );
@@ -30,8 +32,14 @@ export default function Games() {
             <span>{t('refine.opponent')}</span>
           </div>
           <div className="coordinate-frame">
-            <BoardCoordinates size={selected === 'wayline' ? 5 : 8} />
-            <PositionPreview game={selected} label={t(`games.${selected}`)} />
+            {selected === 'poker' ? (
+              <PokerArt />
+            ) : (
+              <>
+                <BoardCoordinates size={selected === 'wayline' ? 5 : 8} />
+                <PositionPreview game={selected} label={t(`games.${selected}`)} />
+              </>
+            )}
           </div>
           <div className="play-player-bar">
             <span className="play-player-avatar">
@@ -52,21 +60,25 @@ export default function Games() {
                 {t(`games.${game.id}`)}
               </button>
             ))}
-            <Link className="button secondary" to="/games/poker">
-              <Icon name="poker" />
+            <button aria-pressed={poker} onClick={() => setSelected('poker')}>
               {t('games.poker')}
-            </Link>
+            </button>
           </div>
           <div className="play-mode-links">
-            {(
-              [
-                ['online', 'bolt', `/games/${selected}?mode=online`],
-                ['bots', 'bot', `/games/${selected}?mode=bot`],
-                ['coach', 'learn', `/learn/${selected}/course`],
-                ['friend', 'friends', `/games/${selected}?mode=private`],
-                ['rankings', 'trophy', '/leaderboards'],
-                ['otherGames', 'games', '#game-library'],
-              ] as const
+            {(poker
+              ? ([
+                  ['friend', 'friends', '/games/poker'],
+                  ['coach', 'learn', '/learn/poker'],
+                  ['otherGames', 'games', '#game-library'],
+                ] as const)
+              : ([
+                  ['online', 'bolt', `/games/${selected}?mode=online`],
+                  ['bots', 'bot', `/games/${selected}?mode=bot`],
+                  ['coach', 'learn', `/learn/${selected}/course`],
+                  ['friend', 'friends', `/games/${selected}?mode=private`],
+                  ['rankings', 'trophy', '/leaderboards'],
+                  ['otherGames', 'games', '#game-library'],
+                ] as const)
             ).map(([key, icon, target]) =>
               target.startsWith('#') ? (
                 <a className={`play-mode-link mode-${key}`} key={key} href={target}>

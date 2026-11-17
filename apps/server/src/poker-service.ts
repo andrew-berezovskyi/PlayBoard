@@ -6,7 +6,13 @@ import { pool } from './database';
 import type { Actor } from './chess-service';
 import { legalMoves, other, play, startHand, type Hand, type Seat } from './poker-engine';
 
-type Room = { players: [Actor, Actor?]; hand?: Hand; version: number; hands?: number };
+type Room = {
+  players: [Actor, Actor?];
+  hand?: Hand;
+  version: number;
+  hands?: number;
+  endedBy?: Seat;
+};
 const roomCode = z.string().regex(/^[a-f0-9]{24}$/u);
 const moveInput = z
   .object({ version: z.number().int(), move: z.enum(['fold', 'check', 'call', 'raise', 'next']) })
@@ -51,6 +57,7 @@ export function registerPoker(
     const hand = room.hand;
     return {
       version: room.version,
+      endedBy: room.endedBy,
       seat,
       players: room.players.map((player) => player?.name ?? null),
       hand: hand
@@ -65,8 +72,11 @@ export function registerPoker(
             bets: hand.bets,
             pot: hand.pot,
             winner: hand.winner,
-            moves: legalMoves(hand, seat),
-            next: hand.winner !== undefined && hand.stacks.every((stack) => stack > 0),
+            moves: room.endedBy === undefined ? legalMoves(hand, seat) : [],
+            next:
+              room.endedBy === undefined &&
+              hand.winner !== undefined &&
+              hand.stacks.every((stack) => stack > 0),
           }
         : null,
     };
@@ -78,6 +88,7 @@ export function registerPoker(
     const { rows } = await pool.query<{ code: string }>(
       `SELECT code FROM poker_rooms
        WHERE (host_identity=$1 OR guest_identity=$1)
+       AND NOT (room ? 'endedBy')
        AND (guest_identity IS NULL OR NOT (room->'hand' ? 'winner') OR
          ((room->'hand'->'stacks'->>0)::int > 0 AND (room->'hand'->'stacks'->>1)::int > 0))
        ORDER BY updated_at DESC LIMIT 1`,
@@ -111,6 +122,7 @@ export function registerPoker(
         if (!room) return reply.code(404).send({ error: 'NOT_FOUND' });
         const seat = seatOf(room, actor);
         if (seat !== -1) return view(room, seat as Seat);
+        if (room.endedBy !== undefined) return reply.code(410).send({ error: 'NOT_FOUND' });
         if (room.players[1]) return reply.code(409).send({ error: 'ROOM_FULL' });
         room.players[1] = actor;
         room.hand = startHand(0, [500, 500]);
@@ -139,6 +151,7 @@ export function registerPoker(
       if (!room) return reply.code(404).send({ error: 'NOT_FOUND' });
       const seat = seatOf(room, actor);
       if (seat === -1) return reply.code(403).send({ error: 'FORBIDDEN' });
+      if (room.endedBy !== undefined) return reply.code(409).send({ error: 'TABLE_ENDED' });
       const hand = room.hand;
       if (!hand || input.version !== room.version)
         return reply.code(409).send({ error: 'STALE_VERSION' });
@@ -156,4 +169,25 @@ export function registerPoker(
       return view(room, seat as Seat);
     });
   });
+  app.post<{ Params: { code: string } }>(
+    '/api/poker/rooms/:code/resign',
+    limited,
+    async (request, reply) => {
+      const actor = await actorFrom(request.cookies);
+      if (!actor) return reply.code(401).send({ error: 'UNAUTHORIZED' });
+      const code = roomCode.parse(request.params.code);
+      return withRoom(async (client) => {
+        const room = await lookup(code, client);
+        if (!room) return reply.code(404).send({ error: 'NOT_FOUND' });
+        const seat = seatOf(room, actor);
+        if (seat === -1) return reply.code(403).send({ error: 'FORBIDDEN' });
+        if (room.endedBy === undefined && !room.hand?.stacks.includes(0)) {
+          room.endedBy = seat as Seat;
+          room.version++;
+          await save(client, code, room);
+        }
+        return view(room, seat as Seat);
+      });
+    },
+  );
 }

@@ -22,10 +22,12 @@ export async function recentMatches(actor: Actor, savedOnly = false) {
     LEFT JOIN saved_matches s ON s.match_id=m.id AND s.user_id=$2
     WHERE p.identity=$1 AND (NOT $3 OR s.match_id IS NOT NULL)
     UNION ALL
-    SELECT code, 'poker', CASE WHEN guest_identity IS NULL THEN 'waiting'
+    SELECT code, 'poker', CASE WHEN room ? 'endedBy' THEN 'finished' WHEN guest_identity IS NULL THEN 'waiting'
       WHEN room->'hand' ? 'winner' THEN 'finished' ELSE 'active' END,
       created_at,updated_at,
-      CASE WHEN room->'hand' ? 'winner' THEN jsonb_build_object('reason','hand',
+      CASE WHEN room ? 'endedBy' AND guest_identity IS NOT NULL THEN jsonb_build_object('reason','resign',
+        'winner',CASE room->>'endedBy' WHEN '0' THEN 'second' ELSE 'first' END)
+      WHEN room->'hand' ? 'winner' THEN jsonb_build_object('reason','hand',
         'winner',CASE room->'hand'->>'winner' WHEN '0' THEN 'first' WHEN '1' THEN 'second' END) END,
       'none', NULL, false, false,
       CASE WHEN host_identity=$1 THEN 'w' ELSE 'b' END,

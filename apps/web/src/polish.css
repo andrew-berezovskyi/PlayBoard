@@ -802,15 +802,64 @@ progress::-moz-progress-bar {
   background: var(--chess-art);
 }
 .game-card .poker-art {
-  display: grid;
+  display: flex;
   place-items: center;
-  aspect-ratio: 1.35;
+  aspect-ratio: auto;
   color: var(--accent);
-  background: radial-gradient(ellipse at center, var(--selected), var(--surface));
+  background: var(--chess-art);
 }
-.poker-art .ui-icon {
-  width: clamp(52px, 9vw, 112px);
+.poker-preview {
+  width: min(85%, 260px);
+  aspect-ratio: 1;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 14px;
+  margin: auto;
+}
+.game-card .poker-preview {
+  width: min(100%, 240px);
   height: auto;
+}
+.poker-preview-cards {
+  display: flex;
+  gap: 5px;
+  padding: 15px;
+}
+.poker-preview-cards > span {
+  display: grid;
+  align-content: start;
+  width: clamp(60px, 8vw, 95px);
+  aspect-ratio: 0.7;
+  padding: 10px;
+  font-size: clamp(35px, 5vw, 64px);
+  line-height: 1.15;
+  color: #183049;
+  background: #f4eddf;
+  border: 1px solid #b6aa98;
+  border-radius: 9px;
+  box-shadow: 0 8px 14px #0003;
+  transform: rotate(-12deg);
+}
+.poker-preview-cards > span + span {
+  color: #a43a4b;
+  transform: rotate(12deg) translateY(6px);
+}
+.poker-preview small {
+  font-size: 0.4em;
+  font-weight: 700;
+}
+.poker-preview-chips {
+  display: flex;
+  gap: 5px;
+}
+.poker-preview-chips i {
+  width: 38px;
+  height: 14px;
+  border: 3px dashed #d4c2a0;
+  border-radius: 50%;
+  background: #314c68;
+  box-shadow: 0 3px 0 #1c3048;
 }
 .settings-card label:not(.check-label),
 main > label {

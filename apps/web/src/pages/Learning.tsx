@@ -7,6 +7,7 @@ import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { api, ApiError, ensurePlayer } from '../api';
 import { BoardArt } from '../components';
+import { PokerArt } from '../PokerArt';
 import { ChessPiece } from '../ChessPiece';
 import { BoardPiece } from '../BoardPiece';
 import { Guide } from '../Guide';
@@ -130,7 +131,7 @@ function LessonView({ lessonOverride, courseActions, onSolved }: LearningProps) 
             ))}
             <Link className="game-card learn-game-card" to="/learn/poker">
               <div className="card-art-link poker-art">
-                <Icon name="poker" />
+                <PokerArt />
               </div>
               <div className="card-body">
                 <h2>{t('games.poker')}</h2>

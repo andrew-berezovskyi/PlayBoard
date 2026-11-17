@@ -74,6 +74,33 @@ describe('heads-up Hold’em', () => {
       });
       expect(move.statusCode).toBe(200);
       expect(move.json().hand.moves).toEqual([]);
+      expect(
+        (await app.inject({ method: 'POST', url: url + '/resign', headers: headers('stranger') }))
+          .statusCode,
+      ).toBe(403);
+      const resigned = await app.inject({
+        method: 'POST',
+        url: url + '/resign',
+        headers: headers('host'),
+      });
+      expect(resigned.json()).toMatchObject({ endedBy: 0, hand: { moves: [], next: false } });
+      const retry = await app.inject({
+        method: 'POST',
+        url: url + '/resign',
+        headers: headers('host'),
+      });
+      expect(retry.json().version).toBe(resigned.json().version);
+      expect((await app.inject({ url, headers: headers('friend') })).json().endedBy).toBe(0);
+      expect(
+        (
+          await app.inject({
+            method: 'POST',
+            url: url + '/move',
+            headers: headers('friend'),
+            payload: { version: resigned.json().version, move: 'check' },
+          })
+        ).statusCode,
+      ).toBe(409);
     } finally {
       await app.close();
     }

@@ -34,6 +34,21 @@ test('two browsers join a private poker table and finish a hand on mobile', asyn
     await friend.goto('/games/poker');
     await friend.getByRole('button', { name: 'Повернутися до столу' }).click();
     await expect(friend.getByRole('button', { name: 'Наступна роздача' })).toBeVisible();
+    await friend.getByRole('button', { name: 'Здатися', exact: true }).click();
+    await friend.getByRole('button', { name: 'Продовжити гру', exact: true }).click();
+    await friend.getByRole('button', { name: 'Здатися', exact: true }).click();
+    await friend.getByRole('button', { name: 'Здатися', exact: true }).click();
+    await expect(friend.getByText('Ти здався(-лася). Стіл завершено.')).toBeVisible();
+    await expect(host.getByText('Суперник здався. Ти виграв(-ла).')).toBeVisible({
+      timeout: 10000,
+    });
+    await expect(friend.getByRole('button', { name: 'Наступна роздача' })).toHaveCount(0);
+    await friend.reload();
+    await expect(friend.getByText('Ти здався(-лася). Стіл завершено.')).toBeVisible();
+    const completed = await friend.request.get('/api/platform/recent');
+    expect((await completed.json()).matches).toEqual(expect.arrayContaining([
+      expect.objectContaining({id:tableCode,status:'finished',result:{reason:'resign',winner:'first'}}),
+    ]));
   } finally {
     await Promise.all([desktop.close(), phone.close()]);
   }

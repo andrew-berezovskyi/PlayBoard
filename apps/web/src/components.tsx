@@ -40,6 +40,7 @@ import {
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { brand, type GameId } from '../../../packages/shared/src/contracts';
+import { PokerArt } from './PokerArt';
 import { ChessPiece } from './ChessPiece';
 import type { PieceSymbol } from 'chess.js';
 export function Logo() {
@@ -149,7 +150,7 @@ export function GameCard({ game }: { game: GameId | 'poker' }) {
         to={play}
         aria-label={`${label} — ${t('common.details')}`}
       >
-        {game === 'poker' ? <Icon name="poker" /> : <BoardArt game={game} />}
+        {game === 'poker' ? <PokerArt /> : <BoardArt game={game} />}
       </Link>
       <div className="card-body">
         <h2>{label}</h2>

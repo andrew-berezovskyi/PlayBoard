@@ -112,9 +112,13 @@ test('catalog actions, consistent preview surfaces and mobile promotion modal', 
   await page.goto('/games');
   await expect(page.locator('.game-card')).toHaveCount(4);
   const backgrounds = await page
-    .locator('.card-art-link:not(.poker-art)')
+    .locator('.card-art-link')
     .evaluateAll((nodes) => nodes.map((node) => getComputedStyle(node).backgroundColor));
   expect(new Set(backgrounds).size).toBe(1);
+  const previewHeights = await page
+    .locator('.card-art-link')
+    .evaluateAll((nodes) => nodes.map((node) => node.getBoundingClientRect().height));
+  expect(Math.max(...previewHeights) - Math.min(...previewHeights)).toBeLessThan(2);
   for (const [index, game] of ['chess', 'checkers', 'wayline', 'poker'].entries()) {
     const card = page.locator('.game-card').nth(index);
     await expect(card.getByRole('link', { name: 'Грати', exact: true })).toHaveAttribute(
