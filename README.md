@@ -18,6 +18,14 @@ Playboard brings Chess, Draughts-64 and Wayline—an original game with movement
 
 Designed for phones and desktops with CSS Grid/Flex, media queries, touch and keyboard controls, locally hosted Fixel, and light/dark themes.
 
+## Vue shop · Practical assignment 2
+
+[Open the shop](https://playboard-rc19.onrender.com/shop) for 12 branded board-game sets, accessories and merchandise. Vue 3 handles search, category filtering, sorting, cart quantities, totals and checkout. The browser restores the cart from localStorage. Checkout simulates pickup-point delivery and test payment.
+
+For the storefront alone, run `npm install` and `npm run dev:web`, then open [localhost:5173/shop](http://localhost:5173/shop). For the full platform use `npm run dev` with PostgreSQL as described below.
+
+![Playboard Shop catalog](docs/screenshots/shop-desktop.png)
+
 ## Under the hood
 
 React · TypeScript · Vite · Fastify · Socket.IO · PostgreSQL

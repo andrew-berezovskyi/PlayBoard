@@ -18,6 +18,14 @@ Playboard об’єднує шахи, шашки-64 і Wayline — авторс�
 
 Інтерфейс адаптований для телефонів і ПК: CSS Grid/Flex, медіазапити, сенсорне та клавіатурне керування, локальний Fixel, світла й темна теми.
 
+## Магазин на Vue · КП № 2
+
+У [магазині Playboard](https://playboard-rc19.onrender.com/shop) є 12 фірмових наборів, аксесуарів і товарів. Vue 3 керує пошуком, фільтрами, сортуванням, кількістю та сумою в кошику. Кошик відновлюється з localStorage. Оформлення імітує доставку у відділення й тестову оплату.
+
+Для запуску лише магазину виконай `npm install` і `npm run dev:web`, потім відкрий [localhost:5173/shop](http://localhost:5173/shop). Повна платформа запускається через `npm run dev` із PostgreSQL, як описано нижче.
+
+![Каталог магазину Playboard](docs/screenshots/shop-desktop.png)
+
 ## Технології та структура
 
 React · TypeScript · Vite · Fastify · Socket.IO · PostgreSQL

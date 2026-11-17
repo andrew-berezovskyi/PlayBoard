@@ -52,6 +52,9 @@ jobs:
       - name: Responsive browser smoke test
         if: ${{ !inputs.full_browser_suite }}
         run: npx playwright test tests/e2e/home.spec.ts -g "Home layout"
+      - name: Vue shop and checkout
+        if: ${{ !inputs.full_browser_suite }}
+        run: npx playwright test tests/e2e/shop.spec.ts
       - name: Full browser suite
         if: ${{ inputs.full_browser_suite }}
         run: npm run test:e2e

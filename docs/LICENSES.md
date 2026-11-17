@@ -26,6 +26,7 @@ Generated from installed package manifests. Versions are fixed by package-lock.j
 - sharp 0.35.5: Apache-2.0
 - socket.io 4.8.4: MIT
 - socket.io-client 4.8.4: MIT
+- vue 3.5.45: MIT
 - zod 4.6.7: MIT
 ## development
 
@@ -38,6 +39,7 @@ Generated from installed package manifests. Versions are fixed by package-lock.j
 - @types/react 19.3.0: MIT
 - @types/react-dom 19.3.0: MIT
 - @vitejs/plugin-react 6.1.2: MIT
+- @vitejs/plugin-vue 6.0.11: MIT
 - concurrently 10.0.6: MIT
 - embedded-postgres 18.4.0-beta.17: MIT
 - eslint 10.12.0: MIT
@@ -50,6 +52,7 @@ Generated from installed package manifests. Versions are fixed by package-lock.j
 - typescript-eslint 8.71.1: MIT
 - vite 8.3.4: MIT
 - vitest 5.0.3: MIT
+- vue-tsc 3.3.14: MIT
 
 Chess.js is installed under BSD-2-Clause. Stockfish is not installed or distributed. Onitama publisher artwork/title is not included. Logo, boards and figures are original code assets; no generated raster image is shipped.
 
