@@ -3,9 +3,9 @@ import { expect, test } from '@playwright/test';
 test('catalog outage preserves the saved cart and allows recovery through PHP', async ({
   page,
 }) => {
-  let attempts = 0;
+  let unavailable = true;
   await page.route('**/api/shop/catalog', (route) =>
-    ++attempts === 1
+    unavailable
       ? route.fulfill({ status: 503, json: { error: 'CATALOG_UNAVAILABLE' } })
       : route.continue(),
   );
@@ -18,6 +18,7 @@ test('catalog outage preserves the saved cart and allows recovery through PHP', 
   expect(
     await page.evaluate(() => JSON.parse(localStorage.getItem('playboard-shop-cart') || '{}')),
   ).toEqual({ classic: 2 });
+  unavailable = false;
   await page.getByRole('button', { name: 'Спробувати ще раз', exact: true }).click();
   await expect(page.locator('.shop-product')).toHaveCount(13);
   await expect(page.locator('.shop-cart-trigger')).toContainText('2');

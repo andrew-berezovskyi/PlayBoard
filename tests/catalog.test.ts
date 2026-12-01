@@ -1,6 +1,7 @@
 import { spawn, type ChildProcess } from 'node:child_process';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import Fastify from 'fastify';
+import rateLimit from '@fastify/rate-limit';
 import { phpCommand } from '../scripts/php-runtime.mjs';
 import { pool } from '../apps/server/src/database';
 import { catalogSchema } from '../packages/shared/src/shop-catalog';
@@ -88,6 +89,22 @@ it('reflects database changes and hides inactive products without changing front
     expect((await fetchCatalog()).some((product) => product.id === 'classic')).toBe(false);
   } finally {
     await pool.query("UPDATE shop_products SET price=1990,active=true WHERE id='classic'");
+  }
+});
+
+it('keeps a bounded public-catalog budget separate from the general API budget', async () => {
+  const app = Fastify();
+  await app.register(rateLimit, { max: 1, timeWindow: '1 minute' });
+  app.get('/ordinary', async () => ({ ok: true }));
+  registerCatalog(app);
+  try {
+    expect((await app.inject('/ordinary')).statusCode).toBe(200);
+    expect((await app.inject('/ordinary')).statusCode).toBe(429);
+    for (let i = 0; i < 60; i++)
+      expect((await app.inject('/api/shop/catalog')).statusCode).toBe(200);
+    expect((await app.inject('/api/shop/catalog')).statusCode).toBe(429);
+  } finally {
+    await app.close();
   }
 });
 

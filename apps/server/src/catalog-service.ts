@@ -19,21 +19,27 @@ export async function fetchCatalog(): Promise<Product[]> {
 export function registerCatalog(app: FastifyInstance) {
   let cached: { products: Product[]; until: number } | undefined;
   let pending: Promise<Product[]> | undefined;
-  app.get('/api/shop/catalog', async (_request, reply) => {
-    try {
-      if (!cached || cached.until < Date.now()) {
-        pending ??= fetchCatalog().finally(() => {
-          pending = undefined;
-        });
-        cached = { products: await pending, until: Date.now() + 30000 };
+  app.get(
+    '/api/shop/catalog',
+    {
+      config: { rateLimit: { max: 60, timeWindow: '1 minute', groupId: 'public-catalog' } },
+    },
+    async (_request, reply) => {
+      try {
+        if (!cached || cached.until < Date.now()) {
+          pending ??= fetchCatalog().finally(() => {
+            pending = undefined;
+          });
+          cached = { products: await pending, until: Date.now() + 30000 };
+        }
+        reply.header('Cache-Control', 'public, max-age=30');
+        return { products: cached.products };
+      } catch {
+        app.log.warn('Catalog upstream unavailable');
+        return reply.code(503).send({ error: 'CATALOG_UNAVAILABLE' });
       }
-      reply.header('Cache-Control', 'public, max-age=30');
-      return { products: cached.products };
-    } catch {
-      app.log.warn('Catalog upstream unavailable');
-      return reply.code(503).send({ error: 'CATALOG_UNAVAILABLE' });
-    }
-  });
+    },
+  );
   // Production readiness includes the real PHP/SQL path, without a browser cache.
   if (config.NODE_ENV === 'production')
     app.addHook('onReady', async () => {
