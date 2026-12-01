@@ -24,6 +24,7 @@ import {
   type BoardAction,
 } from '../../../packages/games/board-engine';
 import { recordResult } from './progress';
+import { pendingMatches, scheduledMaintenance } from './match-maintenance';
 import type { Outcome } from '../../../packages/shared/src/contracts';
 type Row = {
   id: string;
@@ -148,14 +149,18 @@ export async function registerBoards(
   const online = new Map<string, Map<string, Set<string>>>(),
     bots = new Set<string>(),
     workers = new Set<Worker>();
-  let closed = false,
-    maintaining = false;
+  let closed = false;
+  const pending = pendingMatches('board');
+  const maintenance = scheduledMaintenance(app, '/api/board/', maintain);
   const actor = async (cookies: Record<string, string | undefined>) => {
     const a = await actorFrom(cookies);
     if (!a) chessError('UNAUTHORIZED', 401);
     return a;
   };
-  const notify = (id: string) => io.to(`board:${id}`).emit('board:changed', { id });
+  const notify = (id: string) => {
+    maintenance.wake();
+    return io.to(`board:${id}`).emit('board:changed', { id });
+  };
   async function read(id: string, a: Actor): Promise<BoardView> {
     z.uuid().parse(id);
     let timedOut = false;
@@ -598,36 +603,23 @@ export async function registerBoards(
     });
     socket.on('disconnect', remove);
   });
-  const timer = setInterval(() => {
-    if (closed || maintaining) return;
-    maintaining = true;
-    void pool
-      .query<{ id: string }>(
-        "SELECT id FROM board_matches WHERE status='active' AND (mode='bot' OR(time_control<>'none' AND turn_started_at+(CASE WHEN state->>'turn'='w' THEN white_ms ELSE black_ms END)*interval '1 millisecond'<=now())) LIMIT 100",
-      )
-      .then(async (rows) => {
-        for (const r of rows.rows) {
-          const p = (
-            await pool.query<Seat>('SELECT * FROM board_participants WHERE match_id=$1 LIMIT 1', [
-              r.id,
-            ])
-          ).rows[0];
-          if (p)
-            await read(r.id, { identity: p.identity, name: p.display_name, userId: p.user_id });
-          void runBot(r.id);
-        }
-      })
-      .catch(() => {
-        if (!closed) app.log.error('Board maintenance failed');
-      })
-      .finally(() => {
-        maintaining = false;
-      });
-  }, 2000);
-  timer.unref();
+  async function maintain() {
+    if (closed) return null;
+    await pool.query<{ id: string }>(pending.due).then(async (rows) => {
+      for (const r of rows.rows) {
+        const p = (
+          await pool.query<Seat>('SELECT * FROM board_participants WHERE match_id=$1 LIMIT 1', [
+            r.id,
+          ])
+        ).rows[0];
+        if (p) await read(r.id, { identity: p.identity, name: p.display_name, userId: p.user_id });
+        void runBot(r.id);
+      }
+    });
+    return pending.next();
+  }
   app.addHook('preClose', async () => {
     closed = true;
-    clearInterval(timer);
     await Promise.all([...workers].map((w) => w.terminate()));
   });
   return { read, command };

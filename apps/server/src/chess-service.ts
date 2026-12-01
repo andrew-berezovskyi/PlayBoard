@@ -29,6 +29,7 @@ import {
 } from '../../../packages/shared/src/chess-contracts';
 import type { Outcome } from '../../../packages/shared/src/contracts';
 import { recordResult } from './progress';
+import { pendingMatches, scheduledMaintenance } from './match-maintenance';
 
 export type Actor = { identity: string; name: string; userId: string | null };
 type Authenticate = (cookies: Record<string, string | undefined>) => Promise<Actor | null>;
@@ -163,6 +164,8 @@ export async function registerChess(app: FastifyInstance, authenticate: Authenti
   const botRunning = new Set<string>();
   let closed = false;
   const activeWorkers = new Set<Worker>();
+  const pending = pendingMatches('chess');
+  const maintenance = scheduledMaintenance(app, '/api/chess/', maintain);
   const io = new SocketServer(app.server, {
     path: '/socket.io',
     serveClient: false,
@@ -245,6 +248,7 @@ export async function registerChess(app: FastifyInstance, authenticate: Authenti
     return view;
   }
   async function notify(id: string) {
+    maintenance.wake();
     io.to(id).emit('match:changed', { id });
   }
   async function command(id: string, actor: Actor, input: ChessCommand) {
@@ -704,48 +708,35 @@ export async function registerChess(app: FastifyInstance, authenticate: Authenti
     });
     socket.on('disconnect', () => removePresence());
   });
-  let maintaining = false;
-  const timer = setInterval(() => {
-    if (maintaining || closed) return;
-    maintaining = true;
-    void pool
-      .query<{ id: string }>(
-        "SELECT id FROM chess_matches WHERE status='active' AND (mode='bot' OR (time_control <> 'none' AND turn_started_at + (CASE WHEN state->>'fen' LIKE '% w %' THEN white_ms ELSE black_ms END) * interval '1 millisecond' <= now())) LIMIT 100",
-      )
-      .then(async (result) => {
-        for (const item of result.rows) {
-          const changed = await transaction(async (c) => {
-            const row = (
-              await c.query<Row>('SELECT * FROM chess_matches WHERE id=$1 FOR UPDATE', [item.id])
-            ).rows[0];
-            const status = row.status;
-            settleClock(row, Date.now());
-            if (status !== row.status) {
-              row.version++;
-              await save(c, row);
-              await c.query(
-                'INSERT INTO chess_events(match_id,action_id,actor,sequence,payload) VALUES($1,$2,$3,$4,$5)',
-                [row.id, randomUUID(), 'server', row.version, JSON.stringify({ type: 'timeout' })],
-              );
-              return true;
-            }
-            return false;
-          });
-          if (changed) await notify(item.id);
-          void runBot(item.id);
-        }
-      })
-      .catch(() => {
-        if (!closed) app.log.error('Match maintenance failed');
-      })
-      .finally(() => {
-        maintaining = false;
-      });
-  }, 2000);
-  timer.unref();
+  async function maintain() {
+    if (closed) return null;
+    await pool.query<{ id: string }>(pending.due).then(async (result) => {
+      for (const item of result.rows) {
+        const changed = await transaction(async (c) => {
+          const row = (
+            await c.query<Row>('SELECT * FROM chess_matches WHERE id=$1 FOR UPDATE', [item.id])
+          ).rows[0];
+          const status = row.status;
+          settleClock(row, Date.now());
+          if (status !== row.status) {
+            row.version++;
+            await save(c, row);
+            await c.query(
+              'INSERT INTO chess_events(match_id,action_id,actor,sequence,payload) VALUES($1,$2,$3,$4,$5)',
+              [row.id, randomUUID(), 'server', row.version, JSON.stringify({ type: 'timeout' })],
+            );
+            return true;
+          }
+          return false;
+        });
+        if (changed) await notify(item.id);
+        void runBot(item.id);
+      }
+    });
+    return pending.next();
+  }
   app.addHook('preClose', async () => {
     closed = true;
-    clearInterval(timer);
     await Promise.all([...activeWorkers].map((w) => w.terminate()));
     io.disconnectSockets(true);
     io.engine.close();

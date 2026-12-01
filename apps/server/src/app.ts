@@ -347,16 +347,29 @@ export async function buildApp() {
   await registerBoards(app, chess.io, chess.actorFrom);
   registerPoker(app, chess.actorFrom);
   registerLearning(app, chess.actorFrom);
-  const cleanup = setInterval(() => {
-    void Promise.all([
+  let nextCleanup = 0;
+  let cleanup: Promise<unknown> | undefined;
+  app.addHook('onResponse', async (request) => {
+    if (
+      cleanup ||
+      Date.now() < nextCleanup ||
+      !request.url.startsWith('/api/') ||
+      ['/api/health', '/api/ready', '/api/shop/catalog'].includes(request.url.split('?')[0])
+    )
+      return;
+    nextCleanup = Date.now() + 3600000;
+    cleanup = Promise.all([
       pool.query("DELETE FROM auth_throttle WHERE started_at<now()-interval '1 day'"),
       db.delete(sessions).where(lt(sessions.expiresAt, new Date())),
       db.delete(authTokens).where(lt(authTokens.expiresAt, new Date())),
-    ]).catch(() => app.log.error('Auth cleanup failed'));
-  }, 3600000);
-  cleanup.unref();
+    ])
+      .catch(() => app.log.error('Auth cleanup failed'))
+      .finally(() => {
+        cleanup = undefined;
+      });
+  });
   app.addHook('onClose', async () => {
-    clearInterval(cleanup);
+    await cleanup;
   });
   return app;
 }
