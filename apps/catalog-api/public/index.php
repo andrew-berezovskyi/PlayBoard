@@ -21,6 +21,7 @@ if (!in_array($_SERVER['REQUEST_METHOD'] ?? '', ['GET', 'HEAD'], true)) {
     respond(405, ['error' => 'METHOD_NOT_ALLOWED']);
 }
 
+$stage = 'configuration';
 try {
     $production = getenv('NODE_ENV') === 'production';
     $url = getenv('CATALOG_DATABASE_URL') ?: ($production ? '' : getenv('DATABASE_URL'));
@@ -45,24 +46,29 @@ try {
         // libpq verifies the provider certificate against the container's system roots.
         $dsn .= ';sslrootcert=' . (getenv('DATABASE_SSL_CA_FILE') ?: '/etc/ssl/certs/ca-certificates.crt');
     }
+    $stage = 'connect';
     $db = new PDO($dsn, rawurldecode($parts['user'] ?? ''), rawurldecode($parts['pass'] ?? ''), [
         PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
         PDO::ATTR_EMULATE_PREPARES => false,
         PDO::ATTR_PERSISTENT => false,
     ]);
+    $stage = 'transaction';
     $db->beginTransaction();
     $db->exec('SET TRANSACTION READ ONLY');
     $db->exec("SET LOCAL statement_timeout = '3000ms'");
     if ($production) {
+        $stage = 'privileges';
         $privileges = $db->query("SELECT rolsuper OR rolcreaterole OR rolcreatedb OR has_table_privilege(current_user,'public.users','SELECT') OR has_table_privilege(current_user,'public.shop_products','INSERT,UPDATE,DELETE') AS excessive FROM pg_roles WHERE rolname=current_user")->fetch(PDO::FETCH_ASSOC);
         if (!$privileges || in_array($privileges['excessive'], [true, 1, '1', 't'], true)) {
             throw new RuntimeException('Catalog requires a restricted database principal');
         }
     }
+    $stage = 'catalog';
     $rows = $db->query('SELECT id, category, price, name, description, image, game FROM public.shop_products WHERE active ORDER BY sort_order, id LIMIT 1001')->fetchAll(PDO::FETCH_ASSOC);
     if (count($rows) > 1000) {
         throw new RuntimeException('Catalog exceeds response limit');
     }
+    $stage = 'serialize';
     $products = array_map(static function (array $row): array {
         $row['price'] = (int) $row['price'];
         $row['name'] = json_decode($row['name'], true, 512, JSON_THROW_ON_ERROR);
@@ -87,7 +93,9 @@ try {
         str_contains($message, 'configuration') => 'configuration',
         default => 'query',
     };
-    error_log('Catalog database operation failed: ' . $reason);
+    $code = (string) $error->getCode();
+    $code = preg_match('/^[A-Z0-9]{5}$/D', $code) ? $code : 'none';
+    error_log('Catalog database operation failed: ' . $reason . ' stage=' . $stage . ' code=' . $code . ' type=' . get_class($error));
     respond(503, ['error' => 'CATALOG_UNAVAILABLE']);
 }
 
