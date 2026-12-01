@@ -2,7 +2,7 @@
 
 [![Quality checks](https://github.com/andrew-berezovskyi/playboard/actions/workflows/check.yml/badge.svg?branch=main)](https://github.com/andrew-berezovskyi/playboard/actions/workflows/check.yml)
 
-**Three strategy games. One place to play, learn and improve.**
+**Strategy games and a board-game shop. One place to play, learn and improve.**
 
 [Play online](https://playboard-rc19.onrender.com/) · [Українською](README.uk.md) · [Documentation](docs/ARCHITECTURE.md)
 
@@ -22,11 +22,13 @@ Designed for phones and desktops with CSS Grid/Flex, media queries, touch and ke
 
 [Open the shop](https://playboard-rc19.onrender.com/shop) for 13 board-game sets, accessories and merchandise. Vue 3 handles search, category filtering, sorting, cart quantities, totals and checkout. The browser restores the cart from localStorage. Checkout supports Nova Poshta pickup-point lookup and LiqPay sandbox when configured.
 
-For the storefront alone, run `npm install` and `npm run dev:web`, then open [localhost:5173/shop](http://localhost:5173/shop). For the full platform use `npm run dev` with PostgreSQL as described below.
+Run `npm install` and `npm run dev` with PostgreSQL and PHP configured as described below, then open [localhost:5173/shop](http://localhost:5173/shop). The storefront fetches its catalog from the real PHP API.
 
 The assignment implementation is in `apps/web/src/shop`. `Shop.vue` uses `computed` for filtering, sorting, quantities and totals, and a deep `watch` to persist the cart. `ProductCard.vue` and `CartItem.vue` communicate through typed props and emitted events. Empty-cart and no-results states are separate. Browser tests cover cart updates, reload persistence, checkout validation and a 320px viewport.
 
 Submission also requires the student's own JavaScript and Vue lecture notes.
+
+The PHP final assignment moves the catalog into PostgreSQL and serves JSON through PHP/PDO. Both Vue reads and server order pricing use `shop_products`. See [assignment evidence and database rationale](docs/PHP_CATALOG.md) and bilingual [agent instructions](AGENTS.md). PostgreSQL deliberately differs from the teacher's MySQL/SQLite wording.
 
 ![Playboard Shop catalog](docs/screenshots/shop-desktop.png)
 
@@ -36,10 +38,11 @@ Signed-in shoppers can track their orders and resume payment. Payment status upd
 
 ## Under the hood
 
-React · Vue 3 storefront · TypeScript · Vite · Fastify · Socket.IO · PostgreSQL
+React · Vue 3 storefront · TypeScript · PHP 8.5/PDO · Vite · Fastify · Socket.IO · PostgreSQL
 
 - `apps/web` — browser interface, localization and styles.
 - `apps/server` — authentication, authorization, matches, bot workers and migrations.
+- `apps/catalog-api` — PHP JSON catalog with an isolated read-only database login.
 - `packages/games` — shared game rules; the server validates every move.
 - `packages/shared` — contracts, learning content and ratings.
 - `tests` — unit, database integration and browser checks.
@@ -48,7 +51,7 @@ Database credentials and email keys belong only on the server. Sessions use Http
 
 ## Run locally
 
-Requires Node.js 24 and PostgreSQL. On Windows:
+Requires Node.js 24, PostgreSQL and PHP 8.5 with `pdo_pgsql` (set `PHP_BIN` if needed). On Windows:
 
 ```powershell
 npm ci
@@ -72,6 +75,8 @@ GitHub Actions runs on pushes to `main` and pull requests. Documentation-only ch
 Each automatic run checks for secrets, applies migrations to disposable PostgreSQL, runs TypeScript, ESLint, unit/integration tests and the production build, then checks Home at 320–1920 px across both languages, themes and account states, including automated accessibility checks. Failures retain browser diagnostics for seven days.
 
 To run all browser scenarios, choose **Actions → Quality checks → Run workflow → Full browser suite**. Locally:
+
+Stop the dev server before unit tests because the real PHP integration test uses port 3002. CI installs PHP and builds the Node/PHP production Docker image.
 
 ```powershell
 npm run check

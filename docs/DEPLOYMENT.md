@@ -5,12 +5,12 @@ The hosting configuration uses one Render Web Service for the frontend, API and 
 ## Render service
 
 - GitHub repository: andrew-berezovskyi/playboard, branch main.
-- Runtime: Node 24; region Frankfurt; compute plan Free.
-- Build: `npm ci --include=dev && npm run build`.
-- Start: `npm run db:migrate && npm start`.
-- Health check: `/api/ready` (checks PostgreSQL).
+- Runtime: Docker (Node 24 + FrankenPHP/PHP 8.5); region Frankfurt; compute plan Free.
+- Build context: repository root; Dockerfile: `./Dockerfile`. Private/local files are excluded.
+- Start: CMD `node scripts/start-production.mjs` applies migrations, starts PHP, checks the catalog and starts Node. UID 10001 runs both processes; PHP is loopback-only.
+- Health check: `/api/health` (database-free liveness). `/api/ready` explicitly checks PostgreSQL/PHP.
 - Set `NODE_ENV=production`, `HOST=0.0.0.0`, `SERVE_WEB=true`, `MAIL_TRANSPORT=brevo`.
-- Enter `DATABASE_URL`, `BREVO_API_KEY` and the verified sender `MAIL_FROM_EMAIL` only in Render's environment settings. Never commit their values.
+- Enter `DATABASE_URL`, restricted `CATALOG_DATABASE_URL`, `BREVO_API_KEY` and verified sender `MAIL_FROM_EMAIL` only in Render's private environment. Never commit values. PHP receives its restricted connection without application/payment/mail secrets.
 
 The platform-provided `RENDER_EXTERNAL_URL` determines the exact HTTPS origin and allowlist unless explicitly overridden. Frontend routes, API and WebSocket use the same origin, avoiding cross-site session cookies. Only files inside `dist/web` are served; unknown API/assets retain 404 responses. HTML is not cached; content-hashed assets use immutable caching. The source `render.yaml` contains configuration and secret placeholders only.
 
@@ -35,7 +35,9 @@ All seven migrations ran against Neon. The deployed application passed public HT
 
 ## Publishing updates
 
-GitHub Actions is manual-only (`workflow_dispatch`); pushes and pull requests do not run it. Run local checks before pushing. If Render is configured to deploy only after CI checks, use **Manual Deploy → Deploy latest commit** for a reviewed update, or run the workflow explicitly. The start command must continue to run migrations before starting the application. Migration 0008 enables saved games and bounded history retention; do not seed production.
+GitHub Actions runs on main pushes and pull requests, skipping documentation-only changes; manual runs can request the full browser suite. It checks PHP syntax/API, types, lint, unit/integration tests, browser flows, secrets and the Docker build. Configure Render to deploy after CI succeeds. For the initial transition, use Settings → Build → Source → Edit, select the existing Andrew repository/main and Docker runtime after container checks pass. Preserve private environment values and use `/api/health`. Verify the deployed commit, catalog and an online match. Do not seed development accounts in production.
+
+The separate catalog login and grants are documented in [PHP catalog](PHP_CATALOG.md). Migration 0013 seeds public products once and grants SELECT to pre-provisioned `playboard_catalog`. PHP rejects excessive admin/account-read/catalog-write privileges. This product seed has no players or credentials.
 
 ## Search metadata and mail-domain diagnostics
 

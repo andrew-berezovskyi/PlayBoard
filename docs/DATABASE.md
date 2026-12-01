@@ -1,5 +1,7 @@
 # Database design
 
+Migration 0013 adds `shop_products`: stable ID, constrained category/price/local-image path/game, bilingual JSONB name/description, active flag, sort order and update timestamp. PHP reads public active rows through a separate SELECT-only principal; TypeScript prices orders from the same table. Product seeding is one-time. Orders retain their item snapshots when products change. PostgreSQL remains the single primary store; see [PHP assignment rationale](PHP_CATALOG.md).
+
 Auth uses typed Drizzle declarations; match and platform services use parameterized pg transactions. Runtime PostgreSQL uses a five-connection pool. Migration runner takes a PostgreSQL advisory lock and records applied filenames. Never edit an applied migration: add a new file.
 
 0004_platform.sql adds user_profiles, ratings, match_results, rating_history, experience, daily_activity, tutorial_progress, achievements, friendships, blocks, notifications, board_matches, board_participants, board_events and board_queue. Chess/board queues carry ranked flags. 0005_presence.sql adds consented last_seen. Personal tables cascade on account deletion; match seats become anonymous. Rating/result/reward uniqueness prevents duplicate finalization, with deterministic account lock ordering.

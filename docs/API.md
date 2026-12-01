@@ -3,7 +3,8 @@
 All browser requests use relative /api URLs. Vite proxies to the loopback API and preserves Origin. No wildcard CORS: the browser sees one origin. Mutations require exact Origin from ALLOWED_ORIGINS, Content-Type application/json, and X-Plyvra-Client: web. HttpOnly cookie is sent automatically; client code does not access it.
 
 - GET /api/health: process liveness {status:"ok"}.
-- GET /api/ready: checks the actual database; 503 DATABASE_UNAVAILABLE if unavailable.
+- GET /api/ready: checks PostgreSQL and (in production) the PHP catalog path; returns 503 if a dependency is unavailable.
+- GET /api/shop/catalog: public `{products:[...]}` JSON from PHP/PDO PostgreSQL; validated and cached for 30 seconds by the same-origin API. Failures return 503 CATALOG_UNAVAILABLE without a static fallback. No account/order/credential fields are returned.
 - GET /api/games: server catalog, all three games have beta status.
 - GET /api/auth/me: private UserView or user:null (expired/missing cookie). Server outage is 503, not a guest response.
 - POST /api/auth/register: {email,username,password}; 201 {user,mailDelivered}, session cookie. Conflicting identity: 409 ACCOUNT_UNAVAILABLE. Failed email delivery still leaves a usable account and is explicitly reported.

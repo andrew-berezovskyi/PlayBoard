@@ -1,5 +1,7 @@
 # Security boundaries
 
+The PHP catalog service binds to loopback, runs as an unprivileged container user and receives a separate PostgreSQL SELECT-only credential. It uses verified TLS, read-only transactions, statement/connection timeouts, explicit public columns and bounded results. Production rejects a principal able to read accounts, write products or administer roles/databases. PHP errors omit PDO/SQL/connection details. Fastify validates returned JSON and forwards only the fixed catalog route; no arbitrary proxy destination is accepted. Docker build context excludes `.env`, private files and local artifacts. See [PHP catalog](PHP_CATALOG.md).
+
 Playboard uses React/TypeScript in `apps/web`, a Fastify/TypeScript API in `apps/server`, and PostgreSQL. The browser receives only `dist/web`; server bundles, environment files, mail, dumps and database drivers are not public assets. ESLint rejects server/Node-only imports in browser source. Vite also restricts development filesystem access to frontend source, shared packages and dependencies. Production browser source maps are disabled.
 
 Developer tools cannot be disabled as a security boundary. A player can inspect downloaded JavaScript, public game rules, their own data and their own authenticated requests. Authorization must protect every API/Socket.IO operation independently of the UI. Database credentials, mail keys, password hashes and session-token hashes are never returned by profile or match APIs. Keep secrets outside `VITE_*` variables.

@@ -22,11 +22,13 @@ Playboard об’єднує шахи, шашки-64 і Wayline — авторс�
 
 У [магазині Playboard](https://playboard-rc19.onrender.com/shop) є 13 наборів, аксесуарів і товарів. Vue 3 керує пошуком, фільтрами, сортуванням, кількістю та сумою в кошику. Кошик відновлюється з localStorage. Після налаштування доступні довідник відділень Нової пошти й тестова оплата LiqPay.
 
-Для запуску лише магазину виконай `npm install` і `npm run dev:web`, потім відкрий [localhost:5173/shop](http://localhost:5173/shop). Повна платформа запускається через `npm run dev` із PostgreSQL, як описано нижче.
+Виконай `npm install` і `npm run dev` із PostgreSQL та PHP, як описано нижче, потім відкрий [localhost:5173/shop](http://localhost:5173/shop). Магазин завантажує каталог зі справжнього PHP API.
 
 Реалізація вимог КП міститься в `apps/web/src/shop`. `Shop.vue` використовує `computed` для фільтрів, сортування, кількості й сум, а глибокий `watch` зберігає кошик. `ProductCard.vue` і `CartItem.vue` обмінюються даними через типізовані props і події emit. Для порожнього кошика й відсутніх результатів є окремі стани. Браузерні тести перевіряють зміни кошика, збереження після перезавантаження, валідацію оформлення й ширину 320px.
 
 Для здачі також потрібен власний конспект лекцій із JavaScript і Vue.
+
+Залікова робота: каталог у PostgreSQL, PHP/PDO видає JSON, Vue завантажує його через HTTP. Оформлення використовує ту саму таблицю `shop_products`. [Відповідність вимогам і вибір БД](docs/PHP_CATALOG.md) · [Двомовні інструкції агентам](AGENTS.md). PostgreSQL — свідоме відхилення від зазначених викладачем MySQL/SQLite, яке потрібно пояснити на захисті.
 
 ![Каталог магазину Playboard](docs/screenshots/shop-desktop.png)
 
@@ -36,10 +38,11 @@ Playboard об’єднує шахи, шашки-64 і Wayline — авторс�
 
 ## Технології та структура
 
-React · магазин на Vue 3 · TypeScript · Vite · Fastify · Socket.IO · PostgreSQL
+React · магазин на Vue 3 · TypeScript · PHP 8.5/PDO · Vite · Fastify · Socket.IO · PostgreSQL
 
 - `apps/web` — інтерфейс браузера, переклади та стилі.
 - `apps/server` — автентифікація, перевірка прав, партії, боти й міграції.
+- `apps/catalog-api` — PHP JSON API каталогу з окремим доступом до БД лише для читання.
 - `packages/games` — спільні правила; сервер перевіряє кожен хід.
 - `packages/shared` — контракти, навчальні матеріали та рейтинги.
 - `tests` — модульні, інтеграційні й браузерні перевірки.
@@ -48,7 +51,7 @@ React · магазин на Vue 3 · TypeScript · Vite · Fastify · Socket.IO
 
 ## Локальний запуск
 
-Потрібні Node.js 24 та PostgreSQL. Для Windows:
+Потрібні Node.js 24, PostgreSQL і PHP 8.5 із `pdo_pgsql` (за потреби вкажи `PHP_BIN`). Для Windows:
 
 ```powershell
 npm ci
@@ -72,6 +75,8 @@ GitHub Actions запускається після push у `main` і для pull
 Автоматичний запуск перевіряє секрети, застосовує міграції в тимчасовій PostgreSQL, виконує TypeScript, ESLint, модульні й інтеграційні тести та production-збірку. Потім перевіряє головну на ширинах 320–1920 px для обох мов, тем і станів акаунта, включно з автоматичним аудитом доступності. Діагностика невдалих браузерних перевірок зберігається сім днів.
 
 Повний набір браузерних сценаріїв: **Actions → Quality checks → Run workflow → Full browser suite**. Локально:
+
+Зупини dev-сервер перед unit-тестами: справжній PHP інтеграційний тест використовує порт 3002. CI встановлює PHP і збирає production Docker-образ із Node/PHP.
 
 ```powershell
 npm run check
