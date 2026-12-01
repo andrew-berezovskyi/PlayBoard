@@ -2,12 +2,12 @@
 services:
   - type: web
     name: playboard
-    runtime: node
+    runtime: docker
     region: frankfurt
     plan: free
-    buildCommand: npm ci --include=dev && npm run build
-    startCommand: npm run db:migrate && npm start
-    healthCheckPath: /api/ready
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/health
     envVars:
       - key: NODE_VERSION
         value: 24
@@ -20,6 +20,8 @@ services:
       - key: MAIL_TRANSPORT
         value: brevo
       - key: DATABASE_URL
+        sync: false
+      - key: CATALOG_DATABASE_URL
         sync: false
       - key: BREVO_API_KEY
         sync: false

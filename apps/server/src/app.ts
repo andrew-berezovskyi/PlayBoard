@@ -17,6 +17,7 @@ import { registerBoards } from './board-service';
 import { registerLearning } from './learning-service';
 import { liqPayCallbackPath, registerShop } from './shop-service';
 import { registerPoker } from './poker-service';
+import { fetchCatalog, registerCatalog } from './catalog-service';
 import { privacyVersion } from '../../../packages/shared/src/shop-orders';
 import { registerWeb } from './web';
 import {
@@ -165,6 +166,7 @@ export async function buildApp() {
   app.get('/api/ready', async (_req, reply) => {
     try {
       await pool.query('SELECT 1');
+      if (config.NODE_ENV === 'production') await fetchCatalog();
       return { status: 'ok', database: 'connected' };
     } catch {
       return reply.code(503).send({ error: 'DATABASE_UNAVAILABLE' });
@@ -176,6 +178,7 @@ export async function buildApp() {
     return { user: user ? view(user) : null };
   });
   registerShop(app, (request) => sessionUser(request.cookies[cookieName]));
+  registerCatalog(app);
   registerAccountSecurity(app, { cookieName, hashToken, sessionUser });
   const authLimit = { config: { rateLimit: { max: 10, timeWindow: '1 minute' } } };
   async function recordDevice(

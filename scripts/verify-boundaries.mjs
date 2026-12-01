@@ -10,13 +10,16 @@ async function inspect(dir) {
       await inspect(file);
       continue;
     }
-    if (/^(\.env|.*\.(?:map|pem|key|p12|dump))$/i.test(entry.name))
+    if (/^(\.env|.*\.(?:map|pem|key|p12|dump|php|ini))$/i.test(entry.name))
       throw Error('Private/source-map file in browser output');
     if (/\.(?:js|html)$/.test(entry.name)) {
       const source = await readFile(file, 'utf8');
       for (const marker of [
         'DATABASE_URL',
         'BREVO_API_KEY',
+        'CATALOG_DATABASE_URL',
+        'LIQPAY_PRIVATE_KEY',
+        'NOVA_POSHTA_API_KEY',
         'SMTP_PASSWORD',
         'password_hash',
         'auth_throttle',

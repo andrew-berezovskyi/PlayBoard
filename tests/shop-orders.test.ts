@@ -36,6 +36,17 @@ it('prices orders on the server, isolates shoppers and enforces audited admin tr
       recipientName: 'Іван Петренко',
       recipientPhone: '+380671234567',
     };
+    // Never trust browser-supplied prices; only canonical database prices are accepted.
+    expect(
+      (
+        await app.inject({
+          method: 'POST',
+          url,
+          headers: headers(0),
+          payload: { ...payload, items: [{ id: 'classic', quantity: 2, price: 1 }] },
+        })
+      ).statusCode,
+    ).toBeGreaterThanOrEqual(400);
     const create = () => app.inject({ method: 'POST', url, headers: headers(0), payload });
     const [first, repeat] = await Promise.all([create(), create()]);
     expect(first.statusCode).toBe(200);

@@ -13,7 +13,7 @@ import {
   searchCities,
   warehouses,
 } from './shop-providers';
-import { products } from '../../../packages/shared/src/shop-catalog';
+import { type Product } from '../../../packages/shared/src/shop-catalog';
 import {
   normalizePhone,
   recipientPattern,
@@ -30,7 +30,7 @@ const createOrder = z
         z.object({ id: z.string().max(30), quantity: z.number().int().min(1).max(99) }).strict(),
       )
       .min(1)
-      .max(products.length),
+      .max(100),
     cityRef: deliveryCityRef,
     branchRef: z.union([z.uuid(), z.string().regex(/^\d{1,5}$/)]),
     branchPage: z.number().int().min(1).max(200),
@@ -174,15 +174,26 @@ export function registerShop(
           new Set(input.items.map((item) => item.id)).size !== input.items.length)
       )
         return reply.code(400).send({ error: 'INVALID_REQUEST' });
-      const items = input.items.map(({ id, quantity }) => {
-        const product = products.find((entry) => entry.id === id);
-        return product ? { id, quantity, name: product.name, price: product.price } : null;
-      });
+      // Parameterized SQL reads the same source used by PHP. Historical orders keep snapshots.
+      const { rows: products } = previous
+        ? { rows: [] as Product[] }
+        : await pool.query<Product>(
+            'SELECT id, name, price FROM shop_products WHERE active AND id=ANY($1::text[])',
+            [input.items.map((item) => item.id)],
+          );
+      const items =
+        previous?.items ??
+        input.items.map(({ id, quantity }) => {
+          const product = products.find((entry) => entry.id === id);
+          return product ? { id, quantity, name: product.name, price: product.price } : null;
+        });
       if (items.some((item) => !item)) return reply.code(400).send({ error: 'INVALID_REQUEST' });
       const subtotal = items.reduce(
         (sum, item) => sum + (item ? item.price * item.quantity : 0),
         0,
       );
+      if (!Number.isSafeInteger(subtotal) || subtotal > 100000000)
+        return reply.code(400).send({ error: 'ORDER_TOTAL_LIMIT' });
       const order =
         previous ??
         (

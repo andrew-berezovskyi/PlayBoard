@@ -1,10 +1,34 @@
 import { expect, test } from '@playwright/test';
 
+test('catalog outage preserves the saved cart and allows recovery through PHP', async ({
+  page,
+}) => {
+  let attempts = 0;
+  await page.route('**/api/shop/catalog', (route) =>
+    ++attempts === 1
+      ? route.fulfill({ status: 503, json: { error: 'CATALOG_UNAVAILABLE' } })
+      : route.continue(),
+  );
+  await page.addInitScript(() => {
+    localStorage.setItem('plyvra-language', 'uk');
+    localStorage.setItem('playboard-shop-cart', JSON.stringify({ classic: 2 }));
+  });
+  await page.goto('/shop');
+  await expect(page.getByRole('alert')).toContainText('Кошик збережено');
+  expect(
+    await page.evaluate(() => JSON.parse(localStorage.getItem('playboard-shop-cart') || '{}')),
+  ).toEqual({ classic: 2 });
+  await page.getByRole('button', { name: 'Спробувати ще раз', exact: true }).click();
+  await expect(page.locator('.shop-product')).toHaveCount(13);
+  await expect(page.locator('.shop-cart-trigger')).toContainText('2');
+});
+
 test('Vue shop filters and sorts products, persists quantities and validates demo checkout', async ({
   page,
 }) => {
   await page.route('**/api/**', (route) => {
     const path = new URL(route.request().url()).pathname;
+    if (path === '/api/shop/catalog') return route.continue();
     if (path === '/api/auth/me')
       return route.fulfill({
         json: {

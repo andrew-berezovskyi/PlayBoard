@@ -7,7 +7,8 @@
     "node": ">=24"
   },
   "scripts": {
-    "dev": "concurrently -k -n api,web \"npm:dev:api\" \"npm:dev:web\"",
+    "dev": "concurrently -k -n catalog,api,web \"npm:dev:catalog\" \"npm:dev:api\" \"npm:dev:web\"",
+    "dev:catalog": "node scripts/catalog-dev.mjs",
     "dev:api": "tsx watch apps/server/src/index.ts",
     "dev:web": "vite --host 0.0.0.0",
     "db:local": "tsx scripts/local-db.ts",
@@ -18,7 +19,7 @@
     "db:maintenance": "tsx scripts/maintenance.ts",
     "db:verify-backup": "tsx scripts/verify-backup.ts",
     "typecheck": "vue-tsc --noEmit",
-    "build": "npm run typecheck && vite build && tsup apps/server/src/index.ts apps/server/src/board-bot-worker.ts --format esm --out-dir dist/server --platform node --external pg-native && node scripts/copy-worker.mjs && node scripts/verify-boundaries.mjs",
+    "build": "npm run typecheck && vite build && tsup apps/server/src/index.ts apps/server/src/board-bot-worker.ts --format esm --out-dir dist/server --platform node --external pg-native && tsup scripts/migrate.ts --format esm --out-dir dist/scripts --platform node --external pg-native && node scripts/copy-worker.mjs && node scripts/verify-boundaries.mjs",
     "start": "node dist/server/index.js",
     "lint": "eslint .",
     "format": "prettier --write apps packages scripts tests *.json *.ts *.mjs",

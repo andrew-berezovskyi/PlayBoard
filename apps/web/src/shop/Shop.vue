@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import ProductCard from './ProductCard.vue';
 import CartItem from './CartItem.vue';
 import {
-  products,
+  catalogSchema,
   type Category,
   type Language,
   type Product,
@@ -31,6 +31,29 @@ const storageKey = 'playboard-shop-cart';
 const query = ref('');
 const category = ref<Category | 'all'>('all');
 const sort = ref('default');
+const products = ref<Product[]>([]);
+const catalogLoading = ref(true);
+const catalogError = ref(false);
+let mounted = true;
+async function loadCatalog() {
+  catalogLoading.value = true;
+  catalogError.value = false;
+  try {
+    const result = catalogSchema.parse(await api<unknown>('/shop/catalog'));
+    if (!mounted) return;
+    products.value = result.products;
+    const ids = new Set(result.products.map((product) => product.id));
+    cart.value = Object.fromEntries(Object.entries(cart.value).filter(([id]) => ids.has(id)));
+  } catch {
+    if (mounted) catalogError.value = true;
+  } finally {
+    if (mounted) catalogLoading.value = false;
+  }
+}
+onMounted(loadCatalog);
+onBeforeUnmount(() => {
+  mounted = false;
+});
 const cart = ref(readCart());
 const modal = ref<HTMLDialogElement | null>(null);
 const panelHeading = ref<HTMLHeadingElement | null>(null);
@@ -127,12 +150,19 @@ watch([city, pointPage], ([value, page], _before, onCleanup) => {
 function readCart(): Record<string, number> {
   try {
     const value = JSON.parse(localStorage.getItem(storageKey) ?? '{}');
-    if (!value || typeof value !== 'object') return {};
+    if (!value || typeof value !== 'object' || Array.isArray(value)) return {};
     return Object.fromEntries(
-      products.flatMap(({ id }) => {
-        const quantity = value[id];
-        return Number.isInteger(quantity) && quantity > 0 && quantity <= 99 ? [[id, quantity]] : [];
-      }),
+      Object.entries(value)
+        .flatMap(([id, quantity]) =>
+          /^[a-z][a-z0-9-]{0,29}$/.test(id) &&
+          Number.isInteger(quantity) &&
+          typeof quantity === 'number' &&
+          quantity > 0 &&
+          quantity <= 99
+            ? [[id, quantity] as const]
+            : [],
+        )
+        .slice(0, 1000),
     );
   } catch {
     return {};
@@ -152,7 +182,7 @@ watch(
 
 const visible = computed(() => {
   const term = query.value.trim().toLocaleLowerCase(props.language);
-  const result = products.filter(
+  const result = products.value.filter(
     (product) =>
       (category.value === 'all' || product.category === category.value) &&
       product.name[props.language].toLocaleLowerCase(props.language).includes(term),
@@ -162,7 +192,7 @@ const visible = computed(() => {
   return result;
 });
 const lines = computed(() =>
-  products.flatMap((product) => {
+  products.value.flatMap((product) => {
     const quantity = cart.value[product.id];
     return quantity ? [{ product, quantity, subtotal: quantity * product.price }] : [];
   }),
@@ -276,7 +306,12 @@ async function order() {
           @click.prevent="go('/shop/orders')"
           >{{ language === 'uk' ? 'Мої замовлення' : 'My orders' }}</a
         >
-        <button class="shop-cart-trigger" type="button" @click="openCart">
+        <button
+          class="shop-cart-trigger"
+          type="button"
+          :disabled="catalogLoading || catalogError"
+          @click="openCart"
+        >
           <svg
             aria-hidden="true"
             viewBox="0 0 24 24"
@@ -313,7 +348,12 @@ async function order() {
       >
     </div>
     <p class="sr-only" role="status">{{ announcement }}</p>
-    <div v-if="visible.length" class="shop-grid">
+    <p v-if="catalogLoading" class="shop-empty" role="status">{{ words.loading }}</p>
+    <div v-else-if="catalogError" class="shop-empty" role="alert">
+      <p>{{ words.catalogError }}</p>
+      <button type="button" @click="loadCatalog">{{ words.retry }}</button>
+    </div>
+    <div v-else-if="visible.length" class="shop-grid">
       <ProductCard
         v-for="item in visible"
         :key="item.id"
