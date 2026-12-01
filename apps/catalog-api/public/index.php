@@ -50,6 +50,9 @@ try {
     $db = new PDO($dsn, rawurldecode($parts['user'] ?? ''), rawurldecode($parts['pass'] ?? ''), [
         PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
         PDO::ATTR_EMULATE_PREPARES => false,
+        // One-shot parameterized queries avoid named-statement DEALLOCATE across
+        // PgBouncer transaction pools (including Neon with libpq 15).
+        Pdo\Pgsql::ATTR_DISABLE_PREPARES => true,
         PDO::ATTR_PERSISTENT => false,
     ]);
     $stage = 'transaction';
