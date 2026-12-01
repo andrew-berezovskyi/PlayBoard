@@ -19,6 +19,10 @@ try {
     'run',
     '--rm',
     '--detach',
+    '--cap-drop',
+    'ALL',
+    '--security-opt',
+    'no-new-privileges=true',
     '--name',
     name,
     ...(process.platform === 'win32'
