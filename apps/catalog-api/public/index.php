@@ -74,8 +74,20 @@ try {
     }, $rows);
     $db->commit();
     respond(200, ['products' => $products]);
-} catch (Throwable) {
+} catch (Throwable $error) {
     // Never return or log PDO messages, connection URLs, credentials or SQL contents.
-    error_log('Catalog database operation failed');
+    // Emit only a fixed diagnostic category, never the exception message itself.
+    $message = strtolower($error->getMessage());
+    $reason = match (true) {
+        str_contains($message, 'password authentication failed') => 'authentication',
+        str_contains($message, 'certificate') || str_contains($message, 'ssl') => 'tls',
+        str_contains($message, 'timeout') => 'timeout',
+        str_contains($message, 'permission denied') => 'permissions',
+        str_contains($message, 'restricted database principal') => 'principal',
+        str_contains($message, 'configuration') => 'configuration',
+        default => 'query',
+    };
+    error_log('Catalog database operation failed: ' . $reason);
     respond(503, ['error' => 'CATALOG_UNAVAILABLE']);
 }
+
