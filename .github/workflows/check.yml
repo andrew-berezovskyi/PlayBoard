@@ -41,6 +41,16 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
+      - name: Audit production dependencies
+        run: npm audit --omit=dev --audit-level=high
+      - name: Install PHP catalog runtime
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.5'
+          extensions: pdo_pgsql
+          coverage: none
+      - name: Check PHP syntax
+        run: php -l apps/catalog-api/public/index.php
       - name: Scan repository and history for secrets
         uses: gitleaks/gitleaks-action@v2
         env:
@@ -48,6 +58,12 @@ jobs:
       - run: cp .env.example .env
       - run: npm run db:migrate
       - run: npm run check
+      - name: Build production container
+        run: docker build --tag playboard:ci .
+      - name: Validate PHP production configuration
+        run: docker run --rm --entrypoint frankenphp playboard:ci validate --config apps/catalog-api/Caddyfile --adapter caddyfile
+      - name: Smoke test combined Node and PHP runtime
+        run: node scripts/container-smoke.mjs
       - run: npx playwright install --with-deps chromium firefox webkit
       - name: Responsive browser smoke test
         if: ${{ !inputs.full_browser_suite }}
