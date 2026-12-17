@@ -1,14 +1,14 @@
 # Playboard
 
-[![Quality checks](https://github.com/andrew-berezovskyi/playboard/actions/workflows/check.yml/badge.svg?branch=main)](https://github.com/andrew-berezovskyi/playboard/actions/workflows/check.yml)
+[![Quality checks](https://github.com/andrew-berezovskyi/PlayBoard/actions/workflows/check.yml/badge.svg?branch=main)](https://github.com/andrew-berezovskyi/PlayBoard/actions/workflows/check.yml)
 
-**Strategy games and a board-game shop. One place to play, learn and improve.**
+**An online board-game platform with lessons, matchmaking and a Vue storefront.**
 
-[Play online](https://playboard-rc19.onrender.com/) · [Українською](README.uk.md) · [Documentation](docs/ARCHITECTURE.md)
+[Українською](README.uk.md) · [Live beta](https://playboard-rc19.onrender.com/) · [Documentation](docs/ARCHITECTURE.md)
 
 Playboard brings Chess, Draughts-64 and Wayline—an original game with movement cards—into a responsive Ukrainian and English interface. Start as a guest, challenge a friend or practice with a bot, then create an account to keep your progress across devices.
 
-## Play your way
+## Games and learning
 
 - **Play:** private invitations, matchmaking, ranked and casual games, server clocks, reconnection and replays. Three bot levels use bounded server-side search; stronger levels look further ahead, with tactical exchange analysis in chess and draughts.
 - **Learn:** guided courses, tactical exercises, hints, daily challenges and practice games.
@@ -22,7 +22,7 @@ Designed for phones and desktops with CSS Grid/Flex, media queries, touch and ke
 
 [Open the shop](https://playboard-rc19.onrender.com/shop) for 13 board-game sets, accessories and merchandise. Vue 3 handles search, category filtering, sorting, cart quantities, totals and checkout. The browser restores the cart from localStorage. Checkout supports Nova Poshta pickup-point lookup and LiqPay sandbox when configured.
 
-Run `npm install` and `npm run dev` with PostgreSQL and PHP configured as described below, then open [localhost:5173/shop](http://localhost:5173/shop). The storefront fetches its catalog from the real PHP API.
+Follow the [local setup](#run-locally), then open [localhost:5173/shop](http://localhost:5173/shop). The storefront fetches its catalog from the real PHP API.
 
 The assignment implementation is in `apps/web/src/shop`. `Shop.vue` uses `computed` for filtering, sorting, quantities and totals, and a deep `watch` to persist the cart. `ProductCard.vue` and `CartItem.vue` communicate through typed props and emitted events. Empty-cart and no-results states are separate. Browser tests cover cart updates, reload persistence, checkout validation and a 320px viewport.
 
@@ -34,9 +34,13 @@ The PHP final assignment moves the catalog into PostgreSQL and serves JSON throu
 
 Signed-in shoppers can track their orders and resume payment. Payment status updates automatically. Authorized staff can filter orders and update their handling status. [Shop operations and photo credits](docs/SHOP_OPERATIONS.md) · [Privacy policy](https://playboard-rc19.onrender.com/privacy)
 
-**Texas Hold’em** supports private, two-player fixed-limit tables with virtual chips. Open Poker from the game library, or learn the rules in Learn. Tables are stored in PostgreSQL and can be reopened after navigation or a server restart. Inactive tables expire after 90 days.
+## Texas Hold’em
 
-## Under the hood
+Texas Hold’em supports private, two-player fixed-limit tables with virtual chips. Open Poker from the game library, or learn the rules in Learn. Tables are stored in PostgreSQL and can be reopened after navigation or a server restart. Inactive tables expire after 90 days.
+
+## Architecture
+
+The browser uses React for games and learning and Vue for the shop. Fastify and Socket.IO handle API requests and live games. The PHP/PDO service reads the catalog from PostgreSQL through a dedicated read-only database account.
 
 React · Vue 3 storefront · TypeScript · PHP 8.5/PDO · Vite · Fastify · Socket.IO · PostgreSQL
 
@@ -84,13 +88,13 @@ npx playwright install chromium firefox webkit
 npm run test:e2e
 ```
 
-The badge reports the latest workflow result. It is not a live uptime monitor or a guarantee that every possible bug has been eliminated. Tests use local fixtures and an isolated database, never production credentials or player data.
+The badge reports the latest workflow result. Tests use local fixtures and an isolated database.
 
 ## Hosting and project status
 
 [Live beta](https://playboard-rc19.onrender.com/) runs on Render Free with Neon PostgreSQL and Brevo email. The server can take about a minute to wake after inactivity. Free quotas limit capacity and availability.
 
-The project remains a beta: rare chess dead positions, tournament-specific draughts exceptions, long-term Wayline balance, advanced abuse prevention and physical-device accessibility reviews remain areas for improvement. Bots have no certified Elo rating. MFA, OAuth, chat, PWA and Stockfish are not implemented. Operational backup scheduling and proxy/client-IP validation require ongoing attention.
+The project remains in beta. Rare chess dead positions, tournament-specific draughts exceptions, long-term Wayline balance, advanced abuse prevention and physical-device accessibility reviews remain areas for improvement. Bots have no certified Elo rating. MFA, OAuth, chat, PWA and Stockfish are not implemented. Operational backup scheduling and proxy/client-IP validation require ongoing attention.
 
 ## Further reading
 
