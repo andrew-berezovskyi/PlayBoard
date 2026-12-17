@@ -100,4 +100,4 @@ The project remains in beta. Rare chess dead positions, tournament-specific drau
 
 [Architecture](docs/ARCHITECTURE.md) · [Game rules](docs/GAME_RULES.md) · [API](docs/API.md) · [Database](docs/DATABASE.md) · [Deployment](docs/DEPLOYMENT.md) · [Security](docs/SECURITY.md) · [Licenses](docs/LICENSES.md)
 
-Fixel is distributed under SIL OFL; flag-icons under MIT. Third-party notices are retained. No project-wide license has been granted; dependency licenses remain applicable.
+Andrew Berezovskyi reserves all rights in his original project code, text, and assets. See [the copyright notice](LICENSE). Fixel (SIL OFL), flag-icons (MIT), credited photographs, and dependencies retain their own terms. See [the license inventory](docs/LICENSES.md) and [photo credits](apps/web/public/shop/photo-credits.txt).

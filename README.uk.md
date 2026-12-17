@@ -100,4 +100,4 @@ npm run test:e2e
 
 [Архітектура](docs/ARCHITECTURE.md) · [Правила](docs/GAME_RULES.md) · [API](docs/API.md) · [База даних](docs/DATABASE.md) · [Хостинг](docs/DEPLOYMENT.md) · [Безпека](docs/SECURITY.md) · [Ліцензії](docs/LICENSES.md)
 
-Fixel поширюється за SIL OFL, flag-icons — за MIT. Тексти ліцензій збережено. Загальна ліцензія проєкту ще не надана; ліцензії залежностей залишаються чинними.
+Andrew Berezovskyi зберігає всі права на власний оригінальний код, тексти й ресурси проєкту. Див. [повідомлення про авторські права](LICENSE). Для Fixel (SIL OFL), flag-icons (MIT), фотографій із зазначеним авторством і залежностей діють їхні власні умови. Див. [перелік ліцензій](docs/LICENSES.md) та [відомості про фотографії](apps/web/public/shop/photo-credits.txt).
